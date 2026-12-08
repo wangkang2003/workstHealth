@@ -1,0 +1,38 @@
+<view class="container">
+  <view class="card">
+    <view class="section-title">基础身体数据</view>
+    <view class="form-item">
+      <view class="label">身高（cm）</view>
+      <input class="input" type="digit" placeholder="请输入你的身高" value="{{height}}" bindinput="onHeightInput" />
+    </view>
+    <view class="form-item">
+      <view class="label">体重（kg）</view>
+      <input class="input" type="digit" placeholder="请输入你的体重" value="{{weight}}" bindinput="onWeightInput" />
+    </view>
+    <view class="form-item">
+      <view class="label">BMI（自动计算）</view>
+      <view class="bmi-value">{{bmi}}</view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="section-title">身体围度（cm，选填）</view>
+    <view class="form-item">
+      <view class="label">胸围</view>
+      <input class="input" type="digit" placeholder="选填" value="{{chest}}" bindinput="onChestInput" />
+    </view>
+    <view class="form-item">
+      <view class="label">腰围</view>
+      <input class="input" type="digit" placeholder="选填" value="{{waist}}" bindinput="onWaistInput" />
+    </view>
+    <view class="form-item">
+      <view class="label">臀围</view>
+      <input class="input" type="digit" placeholder="选填" value="{{hip}}" bindinput="onHipInput" />
+    </view>
+    <view class="form-item">
+      <view class="label">臂围</view>
+      <input class="input" type="digit" placeholder="选填" value="{{arm}}" bindinput="onArmInput" />
+    </view>
+  </view>
+  <view class="tip">我们会根据你的身高体重自动计算BMI，按体重自动生成每日喝水提醒任务</view>
+  <button class="save-btn" bindtap="save">保存</button>
+</view>

@@ -1,0 +1,59 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/groups/groups",
+    "pages/profile/profile",
+    "pages/add-schedule/add-schedule",
+    "pages/task-confirm/task-confirm",
+    "pages/daily-summary/daily-summary",
+    "pages/group-detail/group-detail",
+    "pages/group-manage/group-manage",
+    "pages/group-members/group-members",
+    "pages/group-settings/group-settings",
+    "pages/remind-setting/remind-setting",
+    "pages/user-profile/user-profile",
+    "pages/chat/chat",
+    "pages/health-history/health-history",
+    "pages/body-data/body-data",
+    "pages/about/about",
+    "pages/feedback/feedback"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "工位健康",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f8fa",
+    "enablePullDownRefresh": true,
+    "backgroundColor": "#e8f0ff"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#4a9eff",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页",
+        "iconPath": "images/home.png",
+        "selectedIconPath": "images/home.png"
+      },
+      {
+        "pagePath": "pages/groups/groups",
+        "text": "群组",
+        "iconPath": "images/groups.png",
+        "selectedIconPath": "images/groups.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "images/profile.png",
+        "selectedIconPath": "images/profile.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

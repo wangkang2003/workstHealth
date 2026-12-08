@@ -1,0 +1,115 @@
+<!--pages/group-detail/group-detail.wxml-->
+<view class="page-container" style="padding-bottom:140rpx;box-sizing:border-box;display:flex;flex-direction:column;height:100vh;padding-top:12rpx;">
+  <!-- 群信息 -->
+  <view class="card" style="margin-bottom:12rpx;padding:20rpx;">
+    <view style="display:flex;align-items:center;margin-bottom:12rpx;">
+      <view wx:if="{{!groupInfo._id}}" class="group-avatar default" style="background:#f0f0f0;"></view>
+      <image wx:elif="{{groupInfo.avatar}}" class="group-avatar" src="{{groupInfo.avatar}}" mode="aspectFill"></image>
+      <view wx:else class="group-avatar default">{{groupInfo.name.charAt(0)}}</view>
+      <view style="margin-left:20rpx;flex:1;">
+        <view class="group-title">{{groupInfo.groupRemark || groupInfo.name || '群组详情'}}</view>
+        <view style="font-size:24rpx;color:#999;margin-top:4rpx;">{{groupInfo.memberCount || 1}}人</view>
+      </view>
+      <view wx:if="{{isMember}}" style="font-size:48rpx;color:#666;padding:0 20rpx;line-height:1;" bindtap="goGroupSettings">···</view>
+    </view>
+    <view wx:if="{{groupInfo.announcement}}" bindtap="toggleAnnouncement">
+      <view style="font-size:26rpx;color:#666;line-height:1.5;" class="{{announcementExpanded ? '' : 'announcement-clamp'}}">📢 {{groupInfo.announcement}}</view>
+      <view style="font-size:24rpx;color:#4a9eff;margin-top:8rpx;text-align:right;">
+        {{announcementExpanded ? '收起' : '展开全部'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 不是群成员：显示加入按钮 -->
+  <view wx:if="{{!isMember}}" style="text-align:center;padding:80rpx 0;">
+    <view style="font-size:28rpx;color:#999;margin-bottom:40rpx;">你还不是该群成员</view>
+    <button style="background:#07c160;color:#fff;width:60%;margin:0 auto;" bindtap="handleJoinGroup">加入群聊</button>
+  </view>
+
+  <!-- 搜索聊天记录弹窗 -->
+  <view wx:if="{{showSearch}}" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:100;display:flex;flex-direction:column;">
+    <!-- 搜索框固定在顶部 -->
+    <view style="display:flex;align-items:center;padding:20rpx;border-bottom:1px solid #eee;">
+      <input style="flex:1;border:1px solid #ddd;border-radius:8rpx;padding:16rpx;" placeholder="输入关键词搜索聊天记录" value="{{searchKeyword || ''}}" bindinput="onSearchInput" confirm-type="search" focus="{{showSearch}}"/>
+      <view style="margin-left:20rpx;color:#4a9eff;padding:0 10rpx;" bindtap="closeSearch">取消</view>
+    </view>
+    <!-- 搜索结果区域 -->
+    <scroll-view scroll-y style="flex:1;padding:0 20rpx;height: calc(100vh - 100rpx);box-sizing:border-box;">
+      <view wx:if="{{searchResults.length === 0 && searchKeyword}}" style="text-align:center;color:#999;padding:60rpx 0;">
+        没有找到相关聊天记录
+      </view>
+      <view wx:for="{{searchResults}}" wx:key="_id" style="padding:20rpx 0;border-bottom:1px solid #f0f0f0;" bindtap="onSearchResultClick" data-item="{{item}}">
+        <view style="font-size:24rpx;color:#999;margin-bottom:8rpx;">{{item.nickName || '群成员'}}</view>
+        <view style="font-size:28rpx;">{{item.content || ''}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 是群成员：显示正常内容 -->
+  <block wx:if="{{isMember}}">
+    <!-- 排行榜（折叠成一行） -->
+    <view class="card" style="padding:16rpx;margin-bottom:12rpx;">
+      <view style="display:flex;justify-content:space-between;align-items:center;" bindtap="toggleRank">
+        <view style="font-size:26rpx;color:#666;">📊 本周排行榜（{{rankList.length}}人）</view>
+        <view style="font-size:24rpx;color:#4a9eff;">
+          {{rankExpanded ? '收起' : '展开'}}
+        </view>
+      </view>
+      <block wx:if="{{rankExpanded}}">
+        <view wx:for="{{rankList}}" wx:key="_id" class="rank-item">
+          <view class="rank-num rank-{{index + 1}}">{{index + 1}}</view>
+          <image wx:if="{{item.avatarUrl}}" class="rank-avatar" src="{{item.avatarUrl}}" mode="aspectFill" bindtap="goUserProfile" data-openid="{{item._id}}"></image>
+          <view wx:else class="rank-avatar default"></view>
+          <view class="rank-name">{{item.name}}</view>
+          <view class="rank-count">{{item.count}}次 {{item.streak > 0 ? '🔥' + item.streak + '天' : ''}}</view>
+        </view>
+        <view style="font-size:24rpx;color:#999;margin-top:16rpx;text-align:center;">
+          团队平均：{{avgCount}}次/人
+        </view>
+      </block>
+    </view>
+
+    <!-- 群聊 -->
+    <scroll-view class="chat-scroll" style="flex:1;" scroll-y scroll-top="{{scrollTop}}" scroll-into-view="{{scrollIntoView}}" scroll-with-animation="{{scrollAnimation}}" bindscroll="onChatScroll" bindscrolltoupper="loadMoreMessages">
+      <!-- 加载更多提示 -->
+      <view style="text-align:center;padding:20rpx;font-size:24rpx;color:#999;">
+        {{loadingMore ? '加载中...' : (hasMore ? '上滑加载更多历史消息' : '没有更多历史消息了')}}
+      </view>
+
+      <block wx:for="{{messageList}}" wx:key="index" id="msg-{{item._id}}">
+        <!-- 系统播报消息，居中显示，不带头像昵称 -->
+        <view wx:if="{{item.type === 'system'}}" class="system-msg">🔊 {{item.content}}</view>
+        <!-- 普通群聊消息 -->
+        <view wx:else class="chat-item {{item.openid === myOpenid ? 'self' : ''}}">
+          <image wx:if="{{item.avatarUrl && !item.avatarError}}" class="chat-avatar" src="{{item.avatarUrl}}" mode="aspectFill" lazy-load="true" bindtap="goUserProfile" data-openid="{{item.openid}}" binderror="onGroupAvatarError" data-index="{{index}}"></image>
+          <view wx:else class="chat-avatar default">{{item.nickName ? item.nickName.charAt(0) : '群'}}</view>
+          <view class="chat-content">
+            <view class="chat-name">{{item.nickName || item.name}}</view>
+            <view wx:if="{{item.type === 'image'}}" class="chat-image-bubble">
+              <image src="{{item.content}}" mode="widthFix" class="chat-image" lazy-load="true" />
+            </view>
+            <view wx:else class="chat-bubble {{item.openid === myOpenid ? 'self-bubble' : ''}}">{{item.content}}</view>
+          </view>
+        </view>
+      </block>
+    <!-- 底部锚点 -->
+    <view id="msg-bottom" style="height:120rpx;"></view>
+    </scroll-view>
+  </block>
+</view>
+
+<!-- 底部聊天输入栏（只有群成员显示） -->
+<view wx:if="{{isMember}}">
+  <view class="chat-input-bar">
+    <textarea class="chat-input" placeholder="发消息..." value="{{inputValue}}" bindinput="onInput" confirm-type="send" bindconfirm="onSend" auto-height="{{true}}" show-confirm-bar="{{false}}" adjust-position="true" cursor-spacing="20"></textarea>
+    <view class="chat-plus-btn" bindtap="onTogglePlus">+</view>
+    <view wx:if="{{inputValue}}" class="chat-send-btn" bindtap="onSend">发送</view>
+  </view>
+  <!-- 加号功能面板 -->
+  <view wx:if="{{showPlus}}" class="chat-plus-panel">
+    <view class="chat-plus-item" bindtap="onSendImage">
+      <view class="chat-plus-icon">🖼️</view>
+      <view class="chat-plus-label">相册</view>
+    </view>
+  </view>
+</view>

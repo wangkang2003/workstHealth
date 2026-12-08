@@ -1,0 +1,128 @@
+<!--pages/home/home.wxml-->
+<!-- 动态光影背景层 -->
+<view class="bg-blob blob1"></view>
+<view class="bg-blob blob2"></view>
+<view class="bg-blob blob3"></view>
+<view class="page-container">
+  <!-- 顶部问候区 -->
+  <view class="header-info">
+    <view>
+      <view class="greeting">{{greeting}}，{{userName}}</view>
+      <view class="sub-greeting">{{subGreeting}}</view>
+    </view>
+    <view class="streak-badge" wx:if="{{streakDays > 0}}">🔥 连续 {{streakDays}} 天</view>
+    <view class="break-tip" wx:if="{{breakTip}}">{{breakTip}}</view>
+  </view>
+
+  <!-- 操场+数据区域 -->
+  <view class="hero-area">
+    <canvas type="2d" id="playgroundCanvas" class="playground-canvas"></canvas>
+    <view class="stats-column">
+      <view class="small-stat">
+        <view class="small-num blue">{{completedCount}}/{{totalCount}}</view>
+        <view class="small-label">今日已完成</view>
+      </view>
+      <view class="small-stat">
+        <view class="small-num green">{{todayPoints}}</view>
+        <view class="small-label">今日积分</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 今日日程 -->
+  <view class="card">
+    <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24rpx;">
+      <view class="card-title" style="margin-bottom:0;">今日日程</view>
+      <view style="display:flex;gap:16rpx;align-items:center;">
+        <view style="font-size:24rpx;color:#529b2e;padding:8rpx 20rpx;background:#dff3d5;border-radius:20rpx;" bindtap="onNewAIGenerate">✨ AI生成健康节奏</view>
+        <view style="font-size:24rpx;color:#165dff;padding:8rpx 20rpx;background:#d6e8ff;border-radius:20rpx;" bindtap="goAddSchedule">📅 管理日程</view>
+      </view>
+    </view>
+
+    <view wx:if="{{scheduleList.length === 0}}" style="text-align:center;padding:30rpx 0;color:#999;font-size:26rpx;">
+      今天还没有安排日程，点上面的"管理日程"添加吧
+    </view>
+
+    <view wx:for="{{scheduleList}}" wx:key="_id" class="schedule-item">
+      <text class="schedule-time">{{item.startTime}}-{{item.endTime}}</text>
+      <text class="schedule-name">{{item.name}}</text>
+      <text class="schedule-tag {{item.level === 'silent' ? 'tag-silent' : (item.level === 'light' ? 'tag-light' : 'tag-active')}}">{{item.level === 'silent' ? '勿扰' : (item.level === 'light' ? '轻提醒' : '可活动')}}</text>
+    </view>
+  </view>
+
+  <!-- 今日健康节奏 -->
+  <view class="card">
+    <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24rpx;">
+      <view class="card-title" style="margin-bottom:0;">今日健康节奏</view>
+      <view style="font-size:24rpx;color:#165dff;padding:8rpx 24rpx;background:#d6e8ff;border-radius:20rpx;" bindtap="toggleEditMode">{{editMode ? '✓ 完成' : '✏️ 编辑'}}</view>
+    </view>
+
+    <view wx:if="{{taskList.length === 0}}" class="empty-tip">
+      <view style="text-align:center;padding:60rpx 0;color:#999;">
+        今天还没有安排健康任务<br/>
+        点击下方按钮添加一个吧
+      </view>
+    </view>
+
+    <view wx:for="{{taskList}}" wx:key="index" class="task-item {{item.status === 'done' ? 'task-done' : ''}}" bindtap="onTaskTap" data-task="{{item}}" data-index="{{index}}">
+      <view class="task-time">{{item.time}}</view>
+      <view class="task-content">
+        <view class="task-icon-box {{item.realType === 'water' ? 'icon-water' : (item.realType === 'eye' ? 'icon-eye' : 'icon-stretch')}}">{{item.icon}}</view>
+        <text class="task-title">{{item.title}}</text>
+      </view>
+      <view wx:if="{{editMode}}" class="task-edit-btns">
+        <view class="btn-edit" catchtap="onEditTask" data-task="{{item}}">编辑</view>
+        <view class="btn-delete" catchtap="onDeleteTask" data-task="{{item}}">删除</view>
+      </view>
+      <view wx:if="{{!editMode}}" class="task-status-tag {{item.status === 'done' ? 'tag-done' : (item.status === 'skipped' ? 'tag-skipped' : 'tag-pending')}}">
+        {{item.status === 'done' ? '已完成' : (item.status === 'pending' ? '去完成' : '已跳过')}}
+      </view>
+    </view>
+
+    <view wx:if="{{editMode}}" style="text-align:center;padding:20rpx;color:#165dff;font-size:26rpx;background:#d6e8ff;border-radius:16rpx;margin-top:16rpx;" bindtap="onAddTask">
+      + 添加新任务
+    </view>
+  </view>
+
+
+  <!-- 操作按钮 -->
+  <view style="margin-bottom:24rpx;">
+    <view style="background:rgba(255,255,255,0.6);border-radius:20rpx;padding:28rpx;display:flex;align-items:center;justify-content:center;gap:16rpx;box-shadow:0 6rpx 30rpx rgba(74, 158, 255, 0.25);" bindtap="goDailySummary">
+      <image src="/images/chart.png" mode="aspectFit" style="width:48rpx;height:48rpx;"></image>
+      <view style="font-size:28rpx;color:#333;font-weight:500;">查看每日总结</view>
+    </view>
+  </view>
+
+  <!-- 添加/修改任务弹窗 -->
+  <view wx:if="{{showTaskModal}}" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:100;display:flex;align-items:center;justify-content:center;">
+    <view style="background:#fff;width:85%;border-radius:16rpx;padding:40rpx;">
+      <view style="font-size:32rpx;font-weight:600;text-align:center;margin-bottom:30rpx;">{{editingTaskId ? '修改任务' : '添加新任务'}}</view>
+      
+      <view style="margin-bottom:20rpx;">
+        <view style="font-size:26rpx;color:#666;margin-bottom:10rpx;">任务时间</view>
+        <picker mode="time" value="{{newTask.time}}" bindchange="onNewTaskTime">
+          <view style="border:1px solid #ddd;border-radius:8rpx;padding:16rpx;">{{newTask.time || '选择时间'}}</view>
+        </picker>
+      </view>
+
+      <view style="margin-bottom:20rpx;">
+        <view style="font-size:26rpx;color:#666;margin-bottom:10rpx;">任务类型</view>
+        <view style="display:flex;gap:16rpx;flex-wrap:wrap;">
+          <view wx:for="{{taskTypes}}" wx:key="value" style="padding:12rpx 20rpx;border-radius:8rpx;font-size:24rpx;{{newTask.type === item.value ? 'background:#ecf5ff;border:1px solid #4a9eff;color:#4a9eff;' : 'border:1px solid #ddd;'}}" bindtap="onNewTaskType" data-type="{{item.value}}">
+            {{item.label}}
+          </view>
+        </view>
+      </view>
+
+      <view style="margin-bottom:30rpx;">
+        <view style="font-size:26rpx;color:#666;margin-bottom:10rpx;">任务名称</view>
+        <input style="border:1px solid #ddd;border-radius:8rpx;padding:16rpx;" placeholder="比如：喝水" value="{{newTask.title}}" bindinput="onNewTaskTitle"/>
+      </view>
+
+      <view style="display:flex;gap:20rpx;">
+        <button style="flex:1;background:#f5f5f5;" bindtap="onCloseTaskModal">取消</button>
+        <button style="flex:1;background:#4a9eff;color:#fff;" bindtap="onSaveTask">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

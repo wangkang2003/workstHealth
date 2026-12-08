@@ -1,0 +1,27 @@
+<!--pages/user-info/user-info.wxml-->
+<view class="page-container">
+  <view class="card" style="text-align:center;">
+    <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <image wx:if="{{userInfo.avatarUrl}}" class="avatar-img" src="{{userInfo.avatarUrl}}" mode="aspectFill"></image>
+      <view wx:else class="avatar-placeholder">点击设置头像</view>
+    </button>
+    <view class="tip-text">点击头像可以更换</view>
+  </view>
+
+  <view class="card">
+    <view class="form-item">
+      <view class="form-label">昵称</view>
+      <input class="form-input" type="nickname" placeholder="请输入昵称" value="{{userInfo.nickName}}" bindblur="onNicknameChange" />
+    </view>
+    <view class="form-item">
+      <view class="form-label">会员天数</view>
+      <view class="form-value">{{joinDays}} 天</view>
+    </view>
+    <view class="form-item">
+      <view class="form-label">总积分</view>
+      <view class="form-value">{{userInfo.totalPoints || 0}}</view>
+    </view>
+  </view>
+
+  <button class="btn btn-primary" bindtap="onSave">保存</button>
+</view>

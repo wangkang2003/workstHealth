@@ -1,0 +1,15 @@
+<view class="page">
+  <view class="card">
+    <view class="app-name">工位健康 DeskPulse</view>
+    <view class="version">版本 1.0.0</view>
+    <view class="desc">
+      专为久坐上班族设计的健康提醒小程序，帮你在忙碌的工作间隙规律喝水、拉伸、远眺，守护你的颈椎和视力。
+    </view>
+  </view>
+  <view class="card">
+    <view class="card-title">我们的目标</view>
+    <view class="desc">
+      让每个久坐办公室的人，都能轻松建立健康的工作节奏，告别一整天久坐不动带来的健康隐患。
+    </view>
+  </view>
+</view>

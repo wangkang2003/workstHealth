@@ -1,0 +1,86 @@
+<view class="page-container">
+  <!-- 打卡日历 -->
+  <view class="card">
+    <view class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
+      <view class="arrow" bindtap="prevMonth">‹</view>
+      <text>{{currentMonth}}月打卡日历</text>
+      <view class="arrow" bindtap="nextMonth">›</view>
+    </view>
+    <view class="calendar-week">
+      <text>一</text><text>二</text><text>三</text><text>四</text><text>五</text><text>六</text><text>日</text>
+    </view>
+    <view class="calendar-grid">
+      <view wx:for="{{calendarDays}}" wx:key="key" class="calendar-day {{item.status}}">
+        {{item.day}}
+      </view>
+    </view>
+    <view class="calendar-tip">
+      <text class="tip-done">●</text> 完成打卡
+      <text class="tip-none">●</text> 未完成
+      <text class="tip-today">●</text> 今天
+    </view>
+    <!-- 当月统计小卡片，跟着月份切换 -->
+    <view class="month-stats">
+      <view class="month-stat-item">
+        <view class="month-num">{{monthStats.monthDone}}</view>
+        <view class="month-label">{{currentMonth}}月完成任务</view>
+      </view>
+      <view class="month-stat-item">
+        <view class="month-num">{{monthStats.monthWater}}ml</view>
+        <view class="month-label">{{currentMonth}}月喝水</view>
+      </view>
+      <view class="month-stat-item">
+        <view class="month-num">{{monthStats.monthDays}}天</view>
+        <view class="month-label">{{currentMonth}}月打卡天数</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 趋势图 -->
+  <view class="card">
+    <view class="card-title">健康趋势</view>
+    <view class="range-tabs">
+      <view class="range-tab {{rangeDays === 7 ? 'active' : ''}}" bindtap="setRange" data-days="7">近7天</view>
+      <view class="range-tab {{rangeDays === 15 ? 'active' : ''}}" bindtap="setRange" data-days="15">近15天</view>
+      <view class="range-tab {{rangeDays === 30 ? 'active' : ''}}" bindtap="setRange" data-days="30">近30天</view>
+    </view>
+    <view class="legend">
+      <text class="line1">● 完成任务数</text>
+      <text class="line2">● 喝水量(ml)</text>
+    </view>
+    <scroll-view scroll-x="true" class="chart-scroll">
+      <view class="bar-chart" style="min-width: {{rangeDays * 60}}rpx;">
+        <view wx:for="{{trendData}}" wx:key="date" class="bar-item" bindtap="selectDay" data-item="{{item}}">
+          <view class="bar-group">
+            <view wx:if="{{selectedDate === item.date}}" class="bar-tooltip">
+              <view class="tooltip-task">{{item.doneCount}}个任务</view>
+              <view class="tooltip-water">{{item.water}}ml</view>
+            </view>
+            <view class="bar bar-task" style="height: {{item.taskY}}%"></view>
+            <view class="bar bar-water" style="height: {{item.waterY}}%"></view>
+          </view>
+          <view class="bar-label">{{item.label}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 累计数据 -->
+  <view class="card">
+    <view class="card-title">累计坚持</view>
+    <view class="total-row">
+      <view class="total-item">
+        <view class="total-num">{{totalStats.totalDone}}</view>
+        <view class="total-label">累计完成任务</view>
+      </view>
+      <view class="total-item">
+        <view class="total-num">{{totalStats.totalDays}}</view>
+        <view class="total-label">累计打卡天数</view>
+      </view>
+      <view class="total-item">
+        <view class="total-num">{{totalStats.waterTotal}}ml</view>
+        <view class="total-label">累计喝水</view>
+      </view>
+    </view>
+  </view>
+</view>

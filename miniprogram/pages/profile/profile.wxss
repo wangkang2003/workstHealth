@@ -1,0 +1,237 @@
+/* pages/profile/profile.wxss */
+.page-container {
+  position: relative;
+  z-index: 1;
+}
+
+/* 融合后的用户卡片 */
+.user-merge-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 24rpx;
+  background: transparent !important;
+  padding: 40rpx 32rpx;
+  box-shadow: none !important;
+}
+/* 小头像 */
+.avatar-btn-small {
+  width: 120rpx !important;
+  height: 120rpx !important;
+  border-radius: 60rpx;
+  padding: 0 !important;
+  margin: 0;
+  background: #ffffff;
+  border: none;
+  min-height: 120rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 0;
+  box-shadow: 0 4rpx 16rpx rgba(74, 158, 255, 0.15);
+  flex-shrink: 0;
+}
+.avatar-img-small, .avatar-small {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 60rpx;
+  background: #f0f2f5;
+}
+/* 中间用户信息 */
+.user-mid {
+  flex: 1;
+  min-width: 0;
+  margin-top: 16rpx;
+}
+.nickname-input-small {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+}
+.user-id {
+  font-size: 22rpx;
+  color: #909399;
+  margin-top: 4rpx;
+}
+.join-date-small {
+  font-size: 22rpx;
+  color: #606266;
+  margin-top: 8rpx;
+}
+/* 右边三个小统计 */
+.user-stats-small {
+  display: flex;
+  gap: 20rpx;
+  flex-shrink: 0;
+  align-self: flex-end;
+  padding-bottom: 2rpx;
+}
+.mini-stat-item {
+  text-align: center;
+}
+.mini-num-small {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #4a9eff;
+}
+.mini-label-small {
+  font-size: 20rpx;
+  color: #74767a;
+  margin-top: 2rpx;
+}
+
+.avatar-btn::after {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.avatar {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 70rpx;
+  background: #ffffff;
+}
+
+.avatar-img {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 70rpx;
+  display: block;
+}
+
+.nickname-input {
+  font-size: 38rpx;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 8rpx;
+  border-bottom: none;
+  padding: 0;
+  color: #333;
+}
+
+.join-date {
+  font-size: 24rpx;
+  color: #6699cc;
+  margin-top: 8rpx;
+}
+
+/* 统计卡片 */
+.stats-row {
+  display: flex;
+  gap: 16rpx;
+  margin: 20rpx 0;
+}
+
+.stat-card {
+  flex: 1;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 24rpx 0;
+  text-align: center;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.05);
+}
+
+.stat-num {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #4a9eff;
+  margin-bottom: 4rpx;
+}
+
+.stat-label {
+  font-size: 22rpx;
+  color: #999;
+}
+
+/* 设置列表 */
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+.setting-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.setting-icon {
+  width: 44rpx;
+  height: 44rpx;
+}
+.setting-name {
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.setting-value {
+  font-size: 24rpx;
+  color: #4a9eff;
+  background: #f0f7ff;
+  padding: 6rpx 16rpx;
+  border-radius: 16rpx;
+}
+
+.setting-arrow {
+  font-size: 32rpx;
+  color: #cccccc;
+}
+
+.badges-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+.badges-row {
+  display: flex;
+  gap: 20rpx;
+  padding: 10rpx 0;
+}
+.badge-item {
+  width: 100rpx;
+  flex-shrink: 0;
+  text-align: center;
+  padding: 12rpx 8rpx;
+  border-radius: 16rpx;
+}
+.badge-item.unlocked {
+  background: linear-gradient(135deg, #fffbe6, #fff);
+  border: 2rpx solid #ffd591;
+}
+.badge-item.locked {
+  background: #f5f5f5;
+  opacity: 0.6;
+}
+.badge-icon {
+  font-size: 44rpx;
+  margin-bottom: 8rpx;
+}
+.badge-name {
+  font-size: 22rpx;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 4rpx;
+}
+.badge-desc {
+  font-size: 18rpx;
+  color: #999;
+  line-height: 1.3;
+}
+.no-badge {
+  font-size: 24rpx;
+  color: #909399;
+  padding: 20rpx 0;
+  width: 100%;
+  text-align: center;
+}
+/* 成就徽章小卡片 */
+.badge-card {
+  padding: 2rpx 20rpx !important;
+  margin-bottom: 20rpx !important;
+}

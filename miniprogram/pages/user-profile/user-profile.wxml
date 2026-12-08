@@ -1,0 +1,97 @@
+<!--pages/user-profile/user-profile.wxml-->
+<view class="page-container">
+  <!-- 用户信息卡片 -->
+  <view class="card user-card">
+    <image wx:if="{{userInfo.homeBg}}" class="home-bg-img" src="{{userInfo.homeBg}}" mode="aspectFill"></image>
+    <view class="user-card-content">
+      <view class="user-row-top">
+        <image wx:if="{{userInfo.avatarUrl}}" class="big-avatar" src="{{userInfo.avatarUrl}}" mode="aspectFill"></image>
+        <view wx:else class="big-avatar default">{{userInfo.nickName ? userInfo.nickName.charAt(0) : '?'}}</view>
+        <view class="user-info-right">
+          <view class="nickname">{{userInfo.nickName || '工位健康用户'}}</view>
+          <view class="user-id">ID: {{userInfo.userId || '------'}}</view>
+        </view>
+      </view>
+      <view class="user-info-bottom">
+        <view class="user-tags" wx:if="{{userInfo.gender || userInfo.age || userInfo.job}}">
+          <text wx:if="{{userInfo.gender}}" class="info-tag">{{userInfo.gender === 'male' ? '男' : '女'}}</text>
+          <text wx:if="{{userInfo.age}}" class="info-tag">{{userInfo.age}}岁</text>
+          <text wx:if="{{userInfo.job}}" class="info-tag">{{userInfo.job}}</text>
+        </view>
+        <view class="user-bio" wx:if="{{userInfo.bio}}">个人简介：{{userInfo.bio}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 数据统计 -->
+  <view class="stats-row">
+    <view class="stat-card" wx:if="{{userInfo.showStreak !== false}}">
+      <view class="stat-num">{{userPublicData.streakDays || 0}}</view>
+      <view class="stat-label">连续坚持天数</view>
+    </view>
+    <view class="stat-card" wx:if="{{userInfo.showWeekTask !== false}}">
+      <view class="stat-num">{{userPublicData.weekTaskCount || 0}}</view>
+      <view class="stat-label">本周完成任务</view>
+    </view>
+    <view class="stat-card" wx:if="{{userInfo.showTotalPoints !== false}}">
+      <view class="stat-num">{{userPublicData.totalPoints || 0}}</view>
+      <view class="stat-label">累计总积分</view>
+    </view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-row" wx:if="{{isSelf}}">
+    <button class="action-btn primary" bindtap="onEditProfile">✏️ 编辑主页</button>
+  </view>
+  <view class="action-row" wx:else>
+    <button class="action-btn primary" bindtap="onAddFriend" wx:if="{{!isFriend}}">+ 加为好友</button>
+    <block wx:if="{{isFriend}}">
+      <button class="action-btn primary" bindtap="onSendMessage">💬 发消息</button>
+      <button class="action-btn primary" bindtap="onSetRemark">设置备注</button>
+      <button class="action-btn danger" bindtap="onDeleteFriend">删除好友</button>
+    </block>
+  </view>
+</view>
+
+<!-- 编辑个人信息弹窗 -->
+<view wx:if="{{showEditModal}}" class="edit-modal">
+  <view class="modal-title">编辑个人信息</view>
+  <view class="form-item">
+    <view class="form-label">性别</view>
+    <radio-group bindchange="onGenderChange">
+      <label style="margin-right:40rpx;"><radio value="male" checked="{{editForm.gender === 'male'}}"/> 男</label>
+      <label><radio value="female" checked="{{editForm.gender === 'female'}}"/> 女</label>
+    </radio-group>
+  </view>
+  <view class="form-item">
+    <view class="form-label">年龄</view>
+    <input class="form-input" placeholder="输入你的年龄" value="{{editForm.age}}" bindinput="onAgeInput"/>
+  </view>
+  <view class="form-item">
+    <view class="form-label">职业</view>
+    <input class="form-input" placeholder="比如：产品经理" value="{{editForm.job}}" bindinput="onJobInput"/>
+  </view>
+  <view class="form-item">
+    <view class="form-label">个人简介</view>
+    <textarea class="form-input" placeholder="写一句自我介绍吧" value="{{editForm.bio}}" bindinput="onBioInput" auto-height/>
+  </view>
+  <button class="save-btn" bindtap="saveEditForm">保存</button>
+</view>
+
+<!-- 公开信息设置弹窗 -->
+<view wx:if="{{showPrivacyModal}}" class="edit-modal">
+  <view class="modal-title">公开信息设置</view>
+  <view class="form-item" style="display:flex;justify-content:space-between;align-items:center;">
+    <view class="form-label" style="margin:0;">展示连续坚持天数</view>
+    <switch checked="{{privacyForm.showStreak}}" color="#4a9eff" bindchange="onPrivacyChange" data-key="showStreak"/>
+  </view>
+  <view class="form-item" style="display:flex;justify-content:space-between;align-items:center;">
+    <view class="form-label" style="margin:0;">展示本周完成任务数</view>
+    <switch checked="{{privacyForm.showWeekTask}}" color="#4a9eff" bindchange="onPrivacyChange" data-key="showWeekTask"/>
+  </view>
+  <view class="form-item" style="display:flex;justify-content:space-between;align-items:center;">
+    <view class="form-label" style="margin:0;">展示累计总积分</view>
+    <switch checked="{{privacyForm.showTotalPoints}}" color="#4a9eff" bindchange="onPrivacyChange" data-key="showTotalPoints"/>
+  </view>
+  <button class="save-btn" bindtap="savePrivacyForm">保存</button>
+</view>

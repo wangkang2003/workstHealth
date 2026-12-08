@@ -1,0 +1,104 @@
+<!--pages/groups/groups.wxml-->
+<view class="bg-blob bg-blob-1"></view>
+<view class="bg-blob bg-blob-2"></view>
+<view class="page-container">
+  <!-- 顶部搜索用户 -->
+  <view class="search-box">
+    <input class="search-input" placeholder="搜索昵称/ID找好友" value="{{searchKeyword}}" bindinput="onSearchInput" confirm-type="search" bindconfirm="onSearchUser"/>
+  </view>
+
+  <!-- 搜索结果 -->
+  <view wx:if="{{searchResults.length > 0}}" class="card">
+    <view class="card-title">搜索结果</view>
+    <view wx:for="{{searchResults}}" wx:key="_id" class="search-user-item" bindtap="goUserProfile" data-openid="{{item.openid}}">
+      <image wx:if="{{item.avatarUrl}}" class="small-avatar" src="{{item.avatarUrl}}" mode="aspectFill"></image>
+      <view wx:else class="small-avatar default">{{item.nickName.charAt(0)}}</view>
+      <view class="user-name">{{item.nickName}}</view>
+    </view>
+  </view>
+
+  <!-- Tab切换 -->
+  <view class="tab-bar">
+    <view class="tab-item {{activeTab === 'groups' ? 'active' : ''}}" bindtap="switchTab" data-tab="groups">群组</view>
+    <view class="tab-item {{activeTab === 'friends' ? 'active' : ''}}" bindtap="switchTab" data-tab="friends">好友</view>
+  </view>
+
+  <!-- 群组Tab -->
+  <view wx:if="{{activeTab === 'groups'}}" class="card">
+    <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24rpx;">
+      <view class="card-title" style="margin-bottom:0;">我加入的群</view>
+      <view style="font-size:26rpx;color:#4a9eff;padding:10rpx 28rpx;background:#ecf5ff;border-radius:24rpx;font-weight:500;" bindtap="onCreateGroup">+ 创建群组</view>
+    </view>
+
+    <view wx:if="{{groupList.length === 0}}" class="empty-tip">
+      <view style="text-align:center;padding:60rpx 0;color:#999;">
+        还没有加入任何群组<br/>
+        创建一个群，和同事一起互相督促吧
+      </view>
+    </view>
+
+    <view wx:for="{{groupList}}" wx:key="_id" class="group-item" bindtap="goGroupDetail" data-group="{{item}}">
+      <image wx:if="{{item.avatar && !item.avatarError}}" class="group-avatar" src="{{item.avatar}}" mode="aspectFill" binderror="onAvatarError" data-index="{{index}}"></image>
+      <view wx:else class="group-avatar" style="background:{{item.color || '#4a9eff'}};">
+        {{item.name.charAt(0)}}
+      </view>
+      <view class="group-info">
+        <view class="group-name">{{item.displayName || item.name}}</view>
+        <view class="group-desc">{{item.memberCount}}人 · 平均{{item.avgCount || 0}}次/周</view>
+      </view>
+      <view wx:if="{{item.unreadCount > 0}}" class="unread-badge">{{item.unreadCount > 99 ? '99+' : item.unreadCount}}</view>
+      <view class="arrow">›</view>
+    </view>
+  </view>
+
+  <!-- 好友Tab -->
+  <view wx:if="{{activeTab === 'friends'}}">
+    <!-- 收到的好友请求 -->
+    <view class="card" wx:if="{{receivedRequests.length > 0}}">
+      <view class="card-title">收到的好友请求（{{receivedRequests.length}}）</view>
+      <view wx:for="{{receivedRequests}}" wx:key="_id" class="friend-item">
+        <image wx:if="{{item.userInfo.avatarUrl}}" class="small-avatar" src="{{item.userInfo.avatarUrl}}"></image>
+        <view wx:else class="small-avatar default">{{item.userInfo.nickName.charAt(0)}}</view>
+        <view class="friend-info">
+          <view class="friend-name">{{item.userInfo.nickName}}</view>
+          <view class="friend-desc">ID: {{item.userInfo.userId}}</view>
+        </view>
+        <view style="display:flex;gap:8rpx;">
+          <view class="agree-btn" bindtap="handleFriend" data-id="{{item._id}}" data-agree="true">同意</view>
+          <view class="reject-btn" bindtap="handleFriend" data-id="{{item._id}}" data-agree="false">拒绝</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我发出的请求 -->
+    <view class="card" wx:if="{{sentRequests.length > 0}}">
+      <view class="card-title">我发出的请求（{{sentRequests.length}}）</view>
+      <view wx:for="{{sentRequests}}" wx:key="_id" class="friend-item">
+        <image wx:if="{{item.userInfo.avatarUrl}}" class="small-avatar" src="{{item.userInfo.avatarUrl}}"></image>
+        <view wx:else class="small-avatar default">{{item.userInfo.nickName.charAt(0)}}</view>
+        <view class="friend-info">
+          <view class="friend-name">{{item.userInfo.nickName}}</view>
+          <view class="friend-desc">等待对方同意...</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的好友 -->
+    <view class="card">
+      <view class="card-title">我的好友（{{friendList.length}}）</view>
+      <view wx:if="{{friendList.length === 0}}" style="text-align:center;padding:40rpx 0;color:#999;">
+        还没有添加好友<br/>
+        顶部搜索用户昵称，就能认识新朋友一起打卡
+      </view>
+      <view wx:for="{{friendList}}" wx:key="openid" class="friend-item" bindtap="goUserProfile" data-openid="{{item.openid}}" data-name="{{item.nickName}}">
+        <image wx:if="{{item.avatarUrl && !item.avatarError}}" class="small-avatar" src="{{item.avatarUrl}}" binderror="onFriendAvatarError" data-index="{{index}}"></image>
+        <view wx:else class="small-avatar default">{{item.nickName.charAt(0)}}</view>
+        <view class="friend-info">
+          <view class="friend-name">{{item.nickName}}</view>
+          <view class="friend-desc">ID: {{item.userId}}</view>
+        </view>
+        <view wx:if="{{item.unreadCount > 0}}" class="unread-badge">{{item.unreadCount > 99 ? '99+' : item.unreadCount}}</view>
+      </view>
+    </view>
+  </view>
+</view>

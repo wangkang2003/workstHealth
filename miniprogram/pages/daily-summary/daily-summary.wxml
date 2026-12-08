@@ -1,0 +1,65 @@
+<!--pages/daily-summary/daily-summary.wxml-->
+<view class="page-container">
+  <view style="background:rgba(255,255,255,0.9);border-radius:16rpx;padding:16rpx 24rpx;display:flex;align-items:center;justify-content:center;gap:12rpx;margin-bottom:20rpx;box-shadow:0 2rpx 8rpx rgba(74,158,255,0.06);" bindtap="goHealthHistory">
+    <image src="/images/chart.png" mode="aspectFit" style="width:36rpx;height:36rpx;"></image>
+    <view style="font-size:26rpx;color:#4a9eff;font-weight:500;">查看历史打卡</view>
+  </view>
+  <!-- 顶部：左侧圆环进度 + 右侧总结 -->
+  <view class="card" style="display:flex;align-items:center;">
+    <!-- 左侧圆环进度 -->
+    <view style="width:180rpx;height:180rpx;border-radius:50%;background: conic-gradient(#4a9eff {{progressPercent * 3.6}}deg, #f0f2f5 0deg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <view style="width:150rpx;height:150rpx;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <view style="font-size:32rpx;font-weight:700;color:#333;">{{completedCount}}/{{totalCount}}</view>
+        <view style="font-size:20rpx;color:#4a9eff;margin-top:4rpx;">{{progressPercent}}%</view>
+      </view>
+    </view>
+
+    <!-- 右侧总结 -->
+    <view style="flex:1;margin-left:30rpx;">
+      <view style="font-size:28rpx;font-weight:600;color:#333;margin-bottom:12rpx;">今日总结</view>
+      <view style="font-size:24rpx;color:#666;line-height:1.6;">{{suggestion}}</view>
+    </view>
+  </view>
+
+  <!-- 各项详情 -->
+  <view class="card">
+    <view class="card-title">各项完成详情</view>
+    <view class="detail-item">
+      <view class="detail-name">💧 喝水</view>
+      <view class="detail-status done">{{waterDone}}/{{waterTotal}} 次 · 共{{waterAmount}}ml</view>
+    </view>
+    <view class="detail-item">
+      <view class="detail-name">👀 远眺</view>
+      <view class="detail-status done">{{eyeDone}}/{{eyeTotal}} 次</view>
+    </view>
+    <view class="detail-item">
+      <view class="detail-name">🚶 活动</view>
+      <view class="detail-status done">{{stretchDone}}/{{stretchTotal}} 次</view>
+    </view>
+  </view>
+
+  <!-- AI明日建议 -->
+  <view class="card" style="background:linear-gradient(135deg, #fef3f0, #fff7e6);">
+    <view style="font-size:28rpx;font-weight:600;color:#333;margin-bottom:16rpx;">🤖 AI明日建议</view>
+    <view style="font-size:30rpx;color:#555;line-height:2;margin-bottom:20rpx;white-space:pre-wrap;">
+      {{aiSuggestion || tomorrowSuggestion}}
+    </view>
+    <!-- 生成完且用户还没操作时，显示两个操作按钮 -->
+    <view wx:if="{{showActionButtons}}" style="display:flex;gap:16rpx;">
+      <button style="flex:1;margin:0;background:linear-gradient(135deg, #4a9eff, #67b8ff);color:#fff;border:none;border-radius:48rpx;padding:20rpx 0;font-size:28rpx;font-weight:500;box-shadow: 0 8rpx 20rpx rgba(74,158,255,0.3);" bindtap="onAcceptSuggestion">采纳建议</button>
+      <button style="flex:1;margin:0;background:#f0f2f5;color:#666;border:none;border-radius:48rpx;padding:20rpx 0;font-size:28rpx;font-weight:500;" bindtap="onRejectSuggestion">再想想</button>
+    </view>
+    <!-- 其他情况显示生成按钮 -->
+    <button wx:else style="width:100%;margin:0;background:linear-gradient(135deg, #4a9eff, #67b8ff);color:#fff;border:none;border-radius:48rpx;padding:20rpx 0;font-size:28rpx;font-weight:500;box-shadow: 0 8rpx 20rpx rgba(74,158,255,0.3);" bindtap="onGenerateTomorrowSuggestion">{{generating ? '正在生成...' : '✨ 生成明日个性化健康建议'}}</button>
+  </view>
+
+  <!-- 今日完成的任务 -->
+  <view wx:if="{{doneTasks.length > 0}}" class="card">
+    <view class="card-title">今日已完成</view>
+    <view wx:for="{{doneTasks}}" wx:key="_id" style="padding:16rpx 0;border-bottom:1px solid #f5f5f5;font-size:26rpx;">
+      <text style="margin-right:12rpx;">{{item.icon || '✅'}}</text>
+      {{item.time}} · {{item.title}}
+    </view>
+  </view>
+
+</view>

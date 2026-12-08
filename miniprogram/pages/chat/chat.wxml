@@ -1,0 +1,61 @@
+<view class="chat-page">
+  <view class="chat-top-bar">
+    <view class="top-left" bindtap="onGoUserProfile">
+      <image wx:if="{{friendAvatar}}" class="top-avatar" src="{{friendAvatar}}"></image>
+      <view wx:else class="top-avatar default">{{friendName.charAt(0)}}</view>
+      <view class="top-title">{{friendName}}</view>
+    </view>
+    <view class="top-action search-icon" bindtap="onShowSearch">🔍</view>
+  </view>
+
+  <!-- 搜索弹窗 -->
+  <view wx:if="{{showSearch}}" class="search-mask" bindtap="onHideSearch">
+    <view class="search-panel" catchtap="">
+      <view class="search-header">
+        <input class="search-input" placeholder="搜索聊天记录" value="{{searchKey}}" bindinput="onSearchInput" focus="{{true}}" />
+        <view class="search-cancel" bindtap="onHideSearch">取消</view>
+      </view>
+      <view wx:if="{{searchResults.length > 0}}" class="search-result-list">
+        <view wx:for="{{searchResults}}" wx:key="_id" class="search-result-item" bindtap="onLocateMessage" data-id="{{item._id}}">
+          <view class="result-content">{{item.content}}</view>
+        </view>
+      </view>
+      <view wx:else class="search-empty">暂无匹配的聊天记录</view>
+    </view>
+  </view>
+
+  <scroll-view class="chat-scroll" scroll-y scroll-top="{{scrollTop}}" scroll-into-view="{{scrollIntoView}}" scroll-with-animation="{{scrollAnimation}}" bindscroll="onScroll" bindscrolltoupper="onScrollToUpper" upper-threshold="100">
+    <view style="height:40rpx;"></view>
+    <block wx:for="{{messageList}}" wx:key="index" id="msg-{{item._id}}">
+      <!-- 系统播报消息，居中显示 -->
+      <view wx:if="{{item.type === 'system'}}" class="system-msg">🔊 {{item.content}}</view>
+      <!-- 普通聊天消息 -->
+      <view wx:else class="chat-item {{item.openid === myOpenid ? 'self' : ''}}">
+        <image wx:if="{{item.avatarUrl && !item.avatarError}}" class="chat-avatar" src="{{item.avatarUrl}}" mode="aspectFill" lazy-load="true" bindtap="onClickAvatar" data-openid="{{item.openid}}" binderror="onAvatarLoadError" data-index="{{index}}"></image>
+        <view wx:else class="chat-avatar default" bindtap="onClickAvatar" data-openid="{{item.openid}}">{{item.nickName ? item.nickName.charAt(0) : '我'}}</view>
+        <view class="chat-content">
+          <view wx:if="{{item.type === 'image'}}" class="chat-image-bubble">
+            <image src="{{item.content}}" mode="widthFix" class="chat-image" lazy-load="true" />
+          </view>
+          <view wx:else class="chat-bubble {{item.openid === myOpenid ? 'self-bubble' : ''}}">{{item.content}}</view>
+        </view>
+      </view>
+    </block>
+    <!-- 底部锚点，用来自动滚动到最新消息 -->
+    <view id="msg-bottom" style="height:120rpx;"></view>
+  </scroll-view>
+
+  <view class="input-bar">
+    <textarea class="chat-input" placeholder="发消息..." value="{{inputValue}}" bindinput="onInput" confirm-type="send" bindconfirm="sendMsg" auto-height="true" adjust-position="true" cursor-spacing="20" show-confirm-bar="{{false}}" />
+    <view class="plus-btn" bindtap="onTogglePlus">+</view>
+    <view class="send-btn" bindtap="sendMsg">发送</view>
+  </view>
+
+  <!-- 加号功能面板 -->
+  <view wx:if="{{showPlus}}" class="plus-panel">
+    <view class="plus-item" bindtap="onSendImage">
+      <view class="plus-icon">🖼️</view>
+      <view class="plus-label">相册</view>
+    </view>
+  </view>
+</view>

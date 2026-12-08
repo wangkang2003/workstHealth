@@ -1,0 +1,126 @@
+<!--pages/group-settings/group-settings.wxml-->
+<view class="page-container">
+  <!-- 群成员 -->
+  <view class="card" style="padding:16rpx;margin-bottom:12rpx;">
+    <view class="member-grid">
+      <view wx:for="{{memberList}}" wx:key="openid" class="member-grid-item" bindtap="goUserProfile" data-openid="{{item.openid}}">
+        <image wx:if="{{item.avatarUrl}}" class="member-avatar" src="{{item.avatarUrl}}" mode="aspectFill"></image>
+        <view wx:else class="member-avatar default">{{item.nickName.charAt(0)}}</view>
+        <view class="member-name">{{item.nickName}}</view>
+      </view>
+      <view class="member-grid-item" bindtap="onNewInvite">
+        <view class="member-avatar add">+</view>
+        <view class="member-name">邀请</view>
+      </view>
+    </view>
+    <view wx:if="{{memberList.length > 5}}" style="font-size:24rpx;color:#4a9eff;text-align:center;padding:8rpx 0;" bindtap="toggleShowAllMembers">
+      {{showAllMembers ? '收起' : '查看全部 ' + memberList.length + ' 人'}}
+    </view>
+  </view>
+
+  <!-- 功能列表 -->
+  <view class="card" style="padding:0 20rpx;margin-bottom:12rpx;">
+    <view class="setting-item" bindtap="onNewInvite">
+      <view class="setting-name">邀人进群</view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view wx:if="{{isOwner}}" class="setting-item" bindtap="openTransferPicker">
+      <view class="setting-name">转移群主</view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="onEditGroupRemark">
+      <view class="setting-name">备注群名</view>
+      <view style="display:flex;align-items:center;">
+        <view wx:if="{{groupRemark}}" style="font-size:24rpx;color:#999;margin-right:8rpx;">{{groupRemark}}</view>
+        <view class="setting-arrow">›</view>
+      </view>
+    </view>
+    <view class="setting-item" bindtap="onSearchChat">
+      <view class="setting-name">查找聊天内容</view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item">
+      <view class="setting-name">消息免打扰</view>
+      <view class="setting-switch">
+        <switch checked="{{mute}}" bindchange="onMuteChange" color="#4a9eff"/>
+      </view>
+    </view>
+    <view class="setting-item">
+      <view class="setting-name">置顶聊天</view>
+      <view class="setting-switch">
+        <switch checked="{{top}}" bindchange="onTopChange" color="#4a9eff"/>
+      </view>
+    </view>
+    <view class="setting-item">
+      <view class="setting-name">完成任务自动播报</view>
+      <view class="setting-switch">
+        <switch checked="{{broadcastEnabled}}" bindchange="onBroadcastChange" color="#4a9eff"/>
+      </view>
+    </view>
+    <view class="setting-item" bindtap="onEditMyNickname">
+      <view class="setting-name">我的本群昵称</view>
+      <view style="display:flex;align-items:center;">
+        <view wx:if="{{myGroupNickname}}" style="font-size:24rpx;color:#999;margin-right:8rpx;">{{myGroupNickname}}</view>
+        <view class="setting-arrow">›</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 群主管理 -->
+  <view wx:if="{{isOwner}}" class="card" style="padding:0 20rpx;margin-bottom:12rpx;">
+    <view class="setting-item" bindtap="goGroupManage">
+      <view class="setting-name primary">群管理</view>
+      <view class="setting-arrow">›</view>
+    </view>
+  </view>
+
+  <!-- 退出群聊 -->
+  <view class="card" style="padding:0 20rpx;">
+    <view class="setting-item" bindtap="onExitGroup">
+      <view class="setting-name danger" style="text-align:center;flex:1;">退出群聊</view>
+    </view>
+  </view>
+</view>
+
+<!-- 好友选择弹窗 -->
+<view wx:if="{{showFriendPicker}}" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:flex-end;">
+  <view style="width:100%;background:#fff;border-radius:24rpx 24rpx 0 0;max-height:70vh;display:flex;flex-direction:column;">
+    <view style="padding:30rpx;text-align:center;font-size:32rpx;font-weight:bold;border-bottom:1px solid #eee;">选择要邀请的好友</view>
+    <view style="padding:20rpx;border-bottom:1px solid #eee;">
+      <input style="background:#f5f5f5;border-radius:30rpx;padding:16rpx 24rpx;font-size:28rpx;" placeholder="搜索好友昵称" value="{{friendSearchKeyword}}" bindinput="onSearchFriend"/>
+    </view>
+    <scroll-view style="flex:1;padding:20rpx;overflow-y:auto;" scroll-y>
+      <view wx:for="{{friendList}}" wx:key="openid" style="display:flex;align-items:center;padding:20rpx;border-bottom:1px solid #f5f5f5;" bindtap="toggleSelectFriend" data-index="{{index}}">
+        <view style="width:40rpx;height:40rpx;border:2rpx solid #ddd;border-radius:8rpx;margin-right:20rpx;display:flex;align-items:center;justify-content:center;" wx:if="{{!item.isSelected}}"></view>
+        <view style="width:40rpx;height:40rpx;border:2rpx solid #4a9eff;background:#4a9eff;border-radius:8rpx;margin-right:20rpx;display:flex;align-items:center;justify-content:center;color:#fff;" wx:else>✓</view>
+        <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" style="width:80rpx;height:80rpx;border-radius:50%;margin-right:20rpx;" mode="aspectFill"></image>
+        <view wx:else style="width:80rpx;height:80rpx;border-radius:50%;background:#eee;margin-right:20rpx;display:flex;align-items:center;justify-content:center;color:#999;">头像</view>
+        <view style="font-size:28rpx;">{{item.nickName}}</view>
+      </view>
+    </scroll-view>
+    <view style="display:flex;border-top:1px solid #eee;">
+      <view style="flex:1;padding:30rpx;text-align:center;font-size:30rpx;color:#666;" bindtap="closeFriendPicker">取消</view>
+      <view style="flex:1;padding:30rpx;text-align:center;font-size:30rpx;color:#4a9eff;font-weight:bold;" bindtap="confirmInvite">确定邀请（已选{{selectedOpenids.length}}人）</view>
+    </view>
+  </view>
+</view>
+
+<!-- 转移群主选择弹窗 -->
+<view wx:if="{{showTransferPicker}}" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:flex-end;">
+  <view style="width:100%;background:#fff;border-radius:24rpx 24rpx 0 0;max-height:70vh;display:flex;flex-direction:column;">
+    <view style="padding:30rpx;text-align:center;font-size:32rpx;font-weight:bold;border-bottom:1px solid #eee;">选择要转移群主身份的成员</view>
+    <scroll-view style="flex:1;padding:20rpx;overflow-y:auto;" scroll-y>
+      <view wx:for="{{memberList}}" wx:key="openid" style="display:flex;align-items:center;padding:20rpx;border-bottom:1px solid #f5f5f5;" bindtap="onSelectTransferTarget" data-member="{{item}}" wx:if="{{item.openid != myOpenid}}">
+        <view style="width:40rpx;height:40rpx;border:2rpx solid #ddd;border-radius:8rpx;margin-right:20rpx;display:flex;align-items:center;justify-content:center;" wx:if="{{transferTargetOpenid != item.openid}}"></view>
+        <view style="width:40rpx;height:40rpx;border:2rpx solid #4a9eff;background:#4a9eff;border-radius:8rpx;margin-right:20rpx;display:flex;align-items:center;justify-content:center;color:#fff;" wx:else>✓</view>
+        <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" style="width:80rpx;height:80rpx;border-radius:50%;margin-right:20rpx;" mode="aspectFill"></image>
+        <view wx:else style="width:80rpx;height:80rpx;border-radius:50%;background:#eee;margin-right:20rpx;display:flex;align-items:center;justify-content:center;color:#999;">头像</view>
+        <view style="font-size:28rpx;">{{item.nickName}}</view>
+      </view>
+    </scroll-view>
+    <view style="display:flex;border-top:1px solid #eee;">
+      <view style="flex:1;padding:30rpx;text-align:center;font-size:30rpx;color:#666;" bindtap="closeTransferPicker">取消</view>
+      <view style="flex:1;padding:30rpx;text-align:center;font-size:30rpx;color:#4a9eff;font-weight:bold;" bindtap="confirmTransferOwner">确认转移</view>
+    </view>
+  </view>
+</view>

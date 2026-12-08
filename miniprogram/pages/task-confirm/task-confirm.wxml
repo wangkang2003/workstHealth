@@ -1,0 +1,42 @@
+<!--pages/task-confirm/task-confirm.wxml-->
+<view class="bg-blob bg-blob-1"></view>
+<view class="bg-blob bg-blob-2"></view>
+<view class="task-confirm">
+  <!-- 加载中提示 -->
+  <view wx:if="{{!loaded}}" style="text-align:center;padding:120rpx;color:#999;">加载中...</view>
+  <view wx:else class="card task-card">
+    <view class="task-icon">{{taskInfo.icon}}</view>
+    <view class="task-title">{{taskInfo.title}}</view>
+    <view class="task-desc">{{taskInfo.desc}}</view>
+
+    <!-- 喝水任务，显示水量选择 -->
+    <view wx:if="{{taskInfo.type === 'water'}}" style="margin:30rpx 0;">
+      <view style="font-size:26rpx;color:#666;margin-bottom:20rpx;text-align:center;">这次喝了多少水？</view>
+      <view style="display:flex;gap:20rpx;justify-content:center;flex-wrap:wrap;">
+        <view wx:for="{{waterOptions}}" wx:key="*this" 
+          class="water-option {{selectedWater === item ? 'selected' : ''}}"
+          bindtap="onSelectWater" data-amount="{{item}}">
+          {{item}}ml
+        </view>
+      </view>
+    </view>
+
+    <!-- 操作按钮都放到卡片里 -->
+    <view style="margin-top:40rpx;">
+      <button class="action-btn primary" bindtap="onComplete">✅ 完成了</button>
+      <button class="action-btn warning" bindtap="onPostpone">⏰ 5分钟后再叫我</button>
+      <button class="action-btn plain" bindtap="onSkipClick">⏭️ 跳过这次</button>
+    </view>
+  </view>
+</view>
+
+<!-- 跳过原因选择弹窗 -->
+<view wx:if="{{showSkipReason}}" class="modal-mask">
+  <view class="modal-panel">
+    <view class="modal-title">为什么跳过？</view>
+    <view wx:for="{{skipReasons}}" wx:key="*this" class="reason-item" bindtap="onSkipReasonSelect" data-reason="{{item}}">
+      {{item}}
+    </view>
+    <view class="cancel-btn" bindtap="setData({showSkipReason:false})">取消</view>
+  </view>
+</view>

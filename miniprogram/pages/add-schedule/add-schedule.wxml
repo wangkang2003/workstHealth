@@ -1,0 +1,91 @@
+<!--pages/add-schedule/add-schedule.wxml-->
+<view class="page-container">
+  <!-- 今日日程列表 -->
+  <view class="card">
+    <view class="card-title">今日日程</view>
+    
+    <view wx:if="{{scheduleList.length === 0}}" class="empty-tip">
+      <view style="text-align:center;padding:40rpx 0;color:#999;font-size:26rpx;">
+        今天还没有安排日程
+      </view>
+    </view>
+
+    <view wx:for="{{scheduleList}}" wx:key="_id" style="padding:12rpx 0;border-bottom:1px solid #f5f5f5;display:flex;align-items:center;">
+      <text style="color:#333;width:160rpx;font-size:26rpx;flex-shrink:0;font-weight:500;">{{item.startTime}}-{{item.endTime}}</text>
+      <text style="margin-left:16rpx;font-size:26rpx;flex:1;">{{item.name}}</text>
+      <text style="font-size:20rpx;padding:4rpx 12rpx;border-radius:8rpx;{{item.level === 'silent' ? 'background:#fef0f0;color:#ff4d4f;' : (item.level === 'light' ? 'background:#fef9e6;color:#faad14;' : 'background:#f0f9eb;color:#67c23a;')}}">{{item.level === 'silent' ? '勿扰' : (item.level === 'light' ? '轻提醒' : '可活动')}}</text>
+      <view style="margin-left:24rpx;font-size:20rpx;padding:6rpx 16rpx;background:#ecf5ff;color:#4a9eff;border-radius:12rpx;" bindtap="onEdit" data-item="{{item}}">编辑</view>
+      <view style="margin-left:12rpx;font-size:20rpx;padding:6rpx 16rpx;background:#fef0f0;color:#ff4d4f;border-radius:12rpx;" bindtap="onDelete" data-id="{{item._id}}">删除</view>
+    </view>
+
+    <!-- AI生成按钮 -->
+    <view style="margin-top:24rpx;padding:24rpx;background:linear-gradient(135deg, #f0f9eb, #ecf5ff);border-radius:20rpx;text-align:center;" bindtap="onAIGenerate">
+      <view style="font-size:28rpx;color:#67c23a;font-weight:500;">✨ 根据以上日程，AI生成今日健康节奏</view>
+    </view>
+  </view>
+
+  <!-- 功能按钮 -->
+  <view class="card">
+    <view class="card-title">添加日程</view>
+    <view style="display:flex;gap:20rpx;">
+      <view style="flex:1;background:#f0f5ff;border-radius:24rpx;padding:28rpx;text-align:center;" bindtap="showForm">
+        <view style="font-size:32rpx;margin-bottom:8rpx;">✏️</view>
+        <view style="font-size:24rpx;color:#333;">手动创建</view>
+      </view>
+      <view style="flex:1;background:#f0f5ff;border-radius:24rpx;padding:28rpx;text-align:center;" bindtap="onOcrImport">
+        <view style="font-size:32rpx;margin-bottom:8rpx;">📷</view>
+        <view style="font-size:24rpx;color:#333;">截图导入</view>
+      </view>
+      <view style="flex:1;background:#f0f5ff;border-radius:24rpx;padding:28rpx;text-align:center;" bindtap="onCopyYesterday">
+        <view style="font-size:32rpx;margin-bottom:8rpx;">📋</view>
+        <view style="font-size:24rpx;color:#333;">复制昨天</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 手动创建表单（默认隐藏） -->
+  <view class="card" wx:if="{{showFormFlag}}">
+    <view class="card-title">手动创建日程</view>
+
+    <view class="form-group">
+      <label class="form-label">事项名称</label>
+      <input class="form-input" placeholder="如：写PRD、站会、午饭" value="{{form.name}}" bindinput="onInput" data-field="name" />
+    </view>
+
+    <view class="form-row">
+      <view class="form-group-half">
+        <label class="form-label">开始时间</label>
+        <picker mode="time" value="{{form.startTime}}" bindchange="onTimeChange" data-field="startTime">
+          <view class="form-picker">{{form.startTime || '选择时间'}}</view>
+        </picker>
+      </view>
+      <view class="form-group-half">
+        <label class="form-label">结束时间</label>
+        <picker mode="time" value="{{form.endTime}}" bindchange="onTimeChange" data-field="endTime">
+          <view class="form-picker">{{form.endTime || '选择时间'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <label class="form-label">打扰等级</label>
+      <view class="level-options">
+        <view class="level-option {{form.level === 'silent' ? 'selected-red' : ''}}" bindtap="selectLevel" data-level="silent">
+          🚫 勿扰
+        </view>
+        <view class="level-option {{form.level === 'light' ? 'selected-yellow' : ''}}" bindtap="selectLevel" data-level="light">
+          ☕ 轻提醒
+        </view>
+        <view class="level-option {{form.level === 'active' ? 'selected-green' : ''}}" bindtap="selectLevel" data-level="active">
+          🚶 可活动
+        </view>
+      </view>
+      <view class="level-desc">{{levelDesc}}</view>
+    </view>
+
+    <view style="display:flex;gap:20rpx;">
+      <button class="btn btn-plain" style="flex:1;" bindtap="hideForm">取消</button>
+      <button class="btn btn-primary" style="flex:1;" bindtap="onSave">保存日程</button>
+    </view>
+  </view>
+</view>

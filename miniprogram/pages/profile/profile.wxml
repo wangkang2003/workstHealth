@@ -1,0 +1,109 @@
+<!--pages/profile/profile.wxml-->
+<view class="bg-blob bg-blob-1"></view>
+<view class="bg-blob bg-blob-2"></view>
+<view class="page-container">
+  <!-- 融合后的用户信息卡片 -->
+  <view class="card user-merge-card">
+    <!-- 左边头像 -->
+    <button class="avatar-btn-small" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <image wx:if="{{userInfo.avatarUrl}}" class="avatar-img-small" src="{{userInfo.avatarUrl}}" mode="aspectFill"></image>
+      <view wx:else class="avatar-small"></view>
+    </button>
+    <!-- 中间用户信息 -->
+    <view class="user-mid">
+      <input class="nickname-input-small" type="nickname" placeholder="点击设置昵称" value="{{userInfo.nickName}}" bindblur="onNicknameChange" bindconfirm="onNicknameChange" confirm-type="done" />
+      <view class="user-id">ID: {{userInfo.userCode || userInfo.userId || userInfo.id || '未设置'}}</view>
+      <view class="join-date-small">工位健康会员第 {{joinDays}} 天</view>
+    </view>
+    <!-- 右边三个统计 -->
+    <view class="user-stats-small">
+      <view class="mini-stat-item">
+        <view class="mini-num-small">{{totalPoints}}</view>
+        <view class="mini-label-small">总积分</view>
+      </view>
+      <view class="mini-stat-item">
+        <view class="mini-num-small">{{streakDays}}</view>
+        <view class="mini-label-small">连续</view>
+      </view>
+      <view class="mini-stat-item">
+        <view class="mini-num-small">{{totalCompleted}}</view>
+        <view class="mini-label-small">已完成</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 成就徽章 -->
+  <view class="card badge-card">
+    <view class="card-title" style="margin-bottom:12rpx;display:flex;justify-content:space-between;align-items:center;">
+      <text>成就徽章</text>
+      <text style="font-size:24rpx;color:#999;">已解锁 {{userInfo.badges.length}}/8</text>
+    </view>
+    <scroll-view scroll-x class="badges-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="badges-row">
+        <!-- 已解锁徽章 -->
+        <view class="badge-item unlocked" wx:for="{{userInfo.badges}}" wx:key="name">
+          <view class="badge-icon">{{item.icon}}</view>
+          <view class="badge-name">{{item.name}}</view>
+        </view>
+        <!-- 未解锁徽章 -->
+        <view class="badge-item locked" wx:for="{{lockedBadges}}" wx:key="name">
+          <view class="badge-icon">🔒</view>
+          <view class="badge-name">{{item.name}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 设置列表 -->
+  <view class="card">
+    <view class="setting-item" bindtap="goMyProfile">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/user.png" mode="aspectFit"></image>
+        <view class="setting-name">我的主页</view>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="goHealthHistory">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/chart.png" mode="aspectFit"></image>
+        <view class="setting-name">我的健康数据</view>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="goBodyData">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/body.png" mode="aspectFit"></image>
+        <view class="setting-name">我的身体数据</view>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="onSettingTap" data-type="remind">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/bell.png" mode="aspectFit"></image>
+        <view class="setting-name">提醒设置</view>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="onSubscribeTap">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/mail.png" mode="aspectFit"></image>
+        <view class="setting-name">订阅消息授权</view>
+      </view>
+      <view class="setting-value">已攒{{subscribeCount || 0}}条额度</view>
+    </view>
+    <view class="setting-item" bindtap="goFeedback">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/help.png" mode="aspectFit"></image>
+        <view class="setting-name">帮助反馈</view>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="goAbout">
+      <view class="setting-left">
+        <image class="setting-icon" src="/images/info.png" mode="aspectFit"></image>
+        <view class="setting-name">关于我们</view>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+  </view>
+</view>

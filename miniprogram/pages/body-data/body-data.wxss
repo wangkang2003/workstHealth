@@ -1,0 +1,56 @@
+.container {
+  padding: 20rpx;
+  background: #f5f6f8;
+  min-height: 100vh;
+}
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 30rpx;
+}
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 10rpx;
+}
+.form-item {
+  display: flex;
+  align-items: center;
+  padding: 25rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+.form-item:last-child {
+  border-bottom: none;
+}
+.label {
+  width: 240rpx;
+  font-size: 28rpx;
+  color: #666;
+}
+.input {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333;
+  text-align: right;
+}
+.bmi-value {
+  flex: 1;
+  font-size: 28rpx;
+  color: #4a7dff;
+  text-align: right;
+  font-weight: 500;
+}
+.tip {
+  font-size: 24rpx;
+  color: #999;
+  margin-bottom: 40rpx;
+  padding: 0 20rpx;
+}
+.save-btn {
+  background: #4a7dff;
+  color: #fff;
+  border-radius: 50rpx;
+  font-size: 30rpx;
+}

@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">常见问题</view>
+    <view class="faq-item">
+      <view class="faq-q">为什么收不到推送提醒？</view>
+      <view class="faq-a">需要你先在「订阅消息授权」页面，每次允许一次订阅，目前免费版暂不支持长期自动推送，后续版本会逐步优化。</view>
+    </view>
+    <view class="faq-item">
+      <view class="faq-q">为什么头像会偶尔不显示？</view>
+      <view class="faq-a">目前免费云存储权限限制，头像使用临时链接，2小时后自动刷新，后续升级付费版后会优化为永久显示。</view>
+    </view>
+    <view class="faq-item">
+      <view class="faq-q">生成的健康任务可以修改吗？</view>
+      <view class="faq-a">可以在提醒设置页调整提醒的时间段、开关，生成任务时会自动避开你的会议日程。</view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="card-title">问题反馈</view>
+    <view class="desc">如果遇到其他问题，可以在使用过程中随时反馈，我们会持续优化体验。</view>
+  </view>
+</view>

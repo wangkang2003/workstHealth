@@ -1,0 +1,106 @@
+/* pages/task-confirm/task-confirm.wxss */
+.task-confirm {
+  position: relative;
+  z-index: 1;
+  padding: 80rpx 30rpx;
+}
+.task-card {
+  text-align: center;
+  padding: 80rpx 50rpx;
+}
+.task-icon {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 90rpx;
+  background: linear-gradient(135deg, #ecf5ff, #d9ecff);
+  margin: 0 auto 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 90rpx;
+  box-shadow: 0 8rpx 30rpx rgba(74, 158, 255, 0.2);
+}
+.task-title {
+  font-size: 44rpx;
+  font-weight: 700;
+  margin-bottom: 16rpx;
+  color: #333;
+}
+.task-desc {
+  font-size: 28rpx;
+  color: #606266;
+  line-height: 1.8;
+}
+.water-option {
+  padding: 16rpx 30rpx;
+  border-radius: 20rpx;
+  font-size: 26rpx;
+  border: 1px solid #dcdfe6;
+  background: #f8fafc;
+  color: #606266;
+}
+.water-option.selected {
+  background: #ecf5ff;
+  border: 2px solid #4a9eff;
+  color: #4a9eff;
+  font-weight: 500;
+}
+.action-btn {
+  width: 100%;
+  padding: 28rpx;
+  border-radius: 20rpx;
+  font-size: 28rpx;
+  margin-bottom: 20rpx;
+  margin-top: 10rpx;
+  border: none;
+  line-height: 1.5;
+  background: rgba(255,255,255,0.8);
+  box-shadow: 0 6rpx 20rpx rgba(74, 158, 255, 0.3);
+}
+.action-btn.primary {
+  color: #67c23a;
+  font-weight: 500;
+}
+.action-btn.warning {
+  color: #e6a23c;
+}
+.action-btn.plain {
+  color: #909399;
+}
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+}
+.modal-panel {
+  background: white;
+  width: 100%;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 40rpx;
+}
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 40rpx;
+  color: #333;
+}
+.reason-item {
+  padding: 28rpx;
+  text-align: center;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 28rpx;
+  color: #333;
+}
+.cancel-btn {
+  padding: 28rpx;
+  text-align: center;
+  color: #909399;
+  font-size: 28rpx;
+}

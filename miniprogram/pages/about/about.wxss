@@ -1,0 +1,31 @@
+.page {
+  padding: 20rpx;
+}
+.card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  margin-bottom: 20rpx;
+}
+.app-name {
+  font-size: 36rpx;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 8rpx;
+}
+.version {
+  font-size: 24rpx;
+  color: #909399;
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+.desc {
+  font-size: 28rpx;
+  color: #606266;
+  line-height: 1.6;
+}
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
