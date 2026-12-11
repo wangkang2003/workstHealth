@@ -23,9 +23,8 @@
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTitleText": "工位健康",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f7f8fa",
-    "enablePullDownRefresh": true,
-    "backgroundColor": "#e8f0ff"
+    "backgroundColor": "#e8f0ff",
+    "enablePullDownRefresh": true
   },
   "tabBar": {
     "color": "#999999",

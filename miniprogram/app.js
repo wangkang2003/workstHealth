@@ -4,7 +4,7 @@ App({
     userInfo: null,
     openid: null,
     today: '',
-    cloudEnv: 'new-water-d3gtgbm4e31b04bd3',
+    cloudEnv: 'cloud1-d3gl11wxq83608103',
     // 预加载的缓存数据，用户点进页面直接用，不用等网络请求
     cachedGroupList: null,
     cachedFriendList: null,

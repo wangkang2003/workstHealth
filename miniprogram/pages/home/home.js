@@ -1,6 +1,5 @@
 // pages/home/home.js
 const app = getApp()
-const { ARK_API_KEY } = require('../../config/ark')
 
 Page({
   data: {
@@ -36,10 +35,11 @@ Page({
     this.remindTimer = setInterval(() => {
       this.checkDueTasks()
     }, 60 * 1000)
-    // 页面显示的时候也立刻检查一次
-    this.onShow(() => {
+    // 页面加载后稍等一下，等任务数据回来再检查一次有没有已到点的任务
+    // 注意：onShow 是被框架自动调用的生命周期，不能当注册函数传回调
+    setTimeout(() => {
       this.checkDueTasks()
-    })
+    }, 1500)
   },
   onUnload() {
     if (this.remindTimer) clearInterval(this.remindTimer)
@@ -327,56 +327,13 @@ Page({
       const lastSuggestion = lastSuggestionRes.result.data.suggestion || ''
       //wx.showToast({ title: '拿到用户数据', icon: 'none' })
 
-      // 直接调用火山方舟，加60秒超时，大模型生成长内容足够返回
-      const aiRes = await new Promise((resolve, reject) => {
-        wx.request({
-          method: 'POST',
-          url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-          timeout: 60000,
-          header: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + ARK_API_KEY
-          },
-          data: {
-            model: 'ep-20261015123723-c68v2',
-            thinking: { type: 'disabled' },
-            messages: [{
-              role: 'user',
-              content: `你是工位健康助手，根据用户情况生成今天的健康提醒任务：
-【用户基础信息】
-- 体重：${userInfo.weight || 50}kg
-- 上班时间：${userInfo.workStart || '09:00'}，下班时间：${userInfo.workEnd || '18:00'}
-- 当天日程列表：${JSON.stringify(scheduleItems)}
-【日程类型规则】
-1.  日程的level值为"silent"的日程时间段：不安排任何健康提醒任务，绝对不要在这个时间段内出现任务
-2.  日程的level值为"light"的日程时间段：可以安排喝水任务，但是不要安排起身拉伸、远眺这类需要离开座位的活动类任务
-3.  日程的level值为"active"的日程时间段：可以正常安排所有类型的健康任务
-【任务生成规则】
-1.  要结合日程和上述日程类型规则来给上班的用户生成喝水任务、远眺任务、起身活动任务、颈椎放松任务
-2.  喝水任务是主线，均匀分布在全天工作时间里，总次数=全天总水量/200ml，全天总水量=用户体重*30ml
-3.  起身活动、远眺、颈椎放松这些任务不要安排在上午和下午的刚上班时间，要安排在上班一段时间真正需要休息时
-4.  不需要把每个起身活动、远眺、颈椎放松都拆成单独的任务，直接合并到相邻的喝水任务里，比如"喝一杯水，顺便远眺2分钟"，同一个任务可以同时包含喝水、远眺、拉伸等多个动作，不要单独弹出多个任务打扰用户
-5.  全天只需要搭配5-6个合并了其他任务的喝水任务，剩下的就是纯喝水任务，总任务数控制在10个左右，不要太碎
-6.  参考昨天用户采纳的AI建议：“${lastSuggestion}”，生成今天的任务时按照建议调整任务数量、时间安排和动作类型
-【输出要求】
-只返回标准JSON数组，每个任务字段为：{"time":"HH:MM","type":"water","title":"任务标题","desc":"合并后的完整任务描述","duration":"总时长分钟"}
-任务标题要求生动具体，根据时间段和动作起名字，比如"晨间补水+远眺放松""午后补水+颈椎放松""下午补水+起身活动"，禁止使用"喝水提醒""活动提醒"这种生硬的模板化标题，不要返回任何其他解释文字。`
-            }],
-            temperature: 0.7
-          },
-          success: (res) => resolve(res),
-          fail: (err) => reject(err)
-        })
+      // 通过云函数代理调用大模型，Key 只存在云端环境变量里
+      const aiRes = await wx.cloud.callFunction({
+        name: 'ai',
+        data: { action: 'generateTasks', scheduleItems, userInfo, lastSuggestion }
       })
-
-      // 解析AI返回的任务
-      const aiContent = aiRes.data.choices[0].message.content
-      // 提取JSON部分
-      const jsonMatch = aiContent.match(/\[[\s\S]*\]/)
-      let aiTasks = []
-      if (jsonMatch) {
-        aiTasks = JSON.parse(jsonMatch[0])
-      }
+      if (!aiRes.result.success) throw new Error(aiRes.result.message || 'AI生成失败')
+      const aiTasks = aiRes.result.data.tasks || []
 
       // 把AI生成的任务存到数据库
       if (aiTasks.length > 0) {
@@ -499,22 +456,32 @@ Page({
           return (aH * 60 + aM) - (bH * 60 + bM)
         })
         const todayPoints = res.result.data.todayPoints || 0
-        // 自动识别任务真实类型，根据标题和描述选图标，不管AI返回的type是不是water
-        const tasksWithIcon = tasks.map(t => {
-          const content = (t.title + t.desc).toLowerCase()
-          let realType = t.type || 'water'
-          let icon = '💧'
-          if (content.includes('远眺') || content.includes('看窗外') || content.includes('眼睛') || content.includes('eye')) {
-            realType = 'eye'
-            icon = '👀'
-          } else if (content.includes('颈椎') || content.includes('脖子') || content.includes('转头') || content.includes('neck')) {
-            realType = 'neck'
-            icon = '🧘'
-          } else if (content.includes('拉伸') || content.includes('起身') || content.includes('扭腰') || content.includes('扩胸') || content.includes('活动')) {
-            realType = 'stretch'
-            icon = '🚶'
+        // 图标规则：纯喝水任务显示💧；只要带了别的动作，就显示那个动作的图标
+        // 喝水+远眺 → 👀，喝水+起身拉伸 → 🚶，喝水+颈椎 → 🧘；同时有远眺和拉伸时优先👀
+        const TASK_ICONS = { water: '💧', eye: '👀', stretch: '🚶', neck: '🧘' }
+        const getIconType = (t) => {
+          const hasFlags = t.hasWater !== undefined || t.hasEye !== undefined || t.hasStretch !== undefined
+          let hasEye = false
+          let hasStretch = false
+          let hasWater = false
+          if (hasFlags) {
+            hasWater = !!t.hasWater
+            hasEye = !!t.hasEye
+            hasStretch = !!t.hasStretch
+          } else if (t.type === 'eye') {
+            hasEye = true
+          } else if (t.type === 'stretch' || t.type === 'neck') {
+            hasStretch = true
+          } else {
+            hasWater = true
           }
-          return { ...t, icon, realType }
+          if (hasEye) return 'eye'
+          if (hasStretch) return t.type === 'neck' ? 'neck' : 'stretch'
+          return 'water'
+        }
+        const tasksWithIcon = tasks.map(t => {
+          const iconType = getIconType(t)
+          return { ...t, icon: TASK_ICONS[iconType] || '💧', realType: iconType }
         })
         const completed = tasksWithIcon.filter(t => t.status === 'done').length
         this.setData({

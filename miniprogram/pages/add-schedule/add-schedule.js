@@ -1,5 +1,4 @@
 // pages/add-schedule/add-schedule.js
-const { ARK_API_KEY } = require('../../config/ark')
 Page({
   data: {
     scheduleList: [],
@@ -130,16 +129,11 @@ Page({
 
       wx.showLoading({ title: 'AI识别截图中...', mask: true })
 
-      // 2. 上传图片到云存储，生成可访问的临时URL
+      // 2. 图片先传到云存储，fileID 交给云函数，云函数自己下载转 base64
       const uploadRes = await wx.cloud.uploadFile({
         cloudPath: `schedules/ocr_${Date.now()}.png`,
         filePath: tempFilePath
       })
-      // 拿到图片的临时可访问URL
-      const tempUrlRes = await wx.cloud.getTempFileURL({
-        fileList: [uploadRes.fileID]
-      })
-      const imageUrl = tempUrlRes.fileList[0].tempFileURL
 
       // 拉取用户自己设置的日程等级偏好
       const settingsRes = await wx.cloud.callFunction({
@@ -152,55 +146,17 @@ Page({
         active: ['午休', '午饭', '休息']
       }
 
-      // 3. 直接把图片传给豆包视觉模型，一步到位识别并解析成结构化日程
-      const aiRes = await new Promise((resolve, reject) => {
-        wx.request({
-          url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-          method: 'POST',
-          timeout: 60000,
-          header: {
-            'Authorization': 'Bearer ' + ARK_API_KEY,
-            'Content-Type': 'application/json'
-          },
-          data: {
-            model: 'ep-20261015123723-c68v2',
-            thinking: { type: 'disabled' },
-            messages: [{
-              role: 'user',
-              content: [
-                {
-                  type: 'image_url',
-                  image_url: { url: imageUrl }
-                },
-                {
-                  type: 'text',
-                  text: `这是用户的工作日程截图，请提取里面所有的今日日程，每个日程要包含：
-1.  日程名称
-2.  开始时间（格式HH:MM）
-3.  结束时间（格式HH:MM）
-4.  日程等级，严格按照用户自己设置的偏好来划分：
-    - 属于以下关键词的日程设为silent（勿扰）：${JSON.stringify(userLevelItems.silent)}
-    - 属于以下关键词的日程设为light（轻提醒）：${JSON.stringify(userLevelItems.light)}
-    - 属于以下关键词的日程设为active（可活动）：${JSON.stringify(userLevelItems.active)}
-    如果日程名称里包含某个等级的关键词，就归到对应等级，其他不确定的默认归为light
-
-只返回标准JSON数组，不要返回任何其他解释文字，格式为：[{"name":"部门会议","startTime":"09:00","endTime":"10:30","level":"silent"}]`
-                }
-              ]
-            }],
-            temperature: 0.3
-          },
-          success: (res) => resolve(res),
-          fail: (err) => reject(err)
-        })
+      // 3. 交给云函数调用视觉模型识别，前端不接触任何 Key
+      const aiRes = await wx.cloud.callFunction({
+        name: 'ai',
+        data: {
+          action: 'parseScheduleImage',
+          fileID: uploadRes.fileID,
+          levelItems: userLevelItems
+        }
       })
-
-      const aiContent = aiRes.data.choices[0].message.content
-      const jsonMatch = aiContent.match(/\[[\s\S]*\]/)
-      let parsedSchedules = []
-      if (jsonMatch) {
-        parsedSchedules = JSON.parse(jsonMatch[0])
-      }
+      if (!aiRes.result.success) throw new Error(aiRes.result.message || '识别失败')
+      const parsedSchedules = aiRes.result.data.schedules || []
 
       if (parsedSchedules.length === 0) {
         wx.hideLoading()
@@ -357,53 +313,13 @@ Page({
         endTime: item.endTime,
         level: item.level
       }))
-      // 直接请求火山方舟API
-      const aiRes = await new Promise((resolve, reject) => {
-        wx.request({
-          url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-          method: 'POST',
-          timeout: 60000,
-          header: {
-            'Authorization': 'Bearer ' + ARK_API_KEY,
-            'Content-Type': 'application/json'
-          },
-          data: {
-            model: 'ep-20261015123723-c68v2',
-            thinking: { type: 'disabled' },
-            messages: [{
-              role: 'user',
-              content: `你是工位健康助手，根据用户情况生成今天的健康提醒任务：
-【用户基础信息】
-- 体重：${userInfo.weight || 50}kg
-- 上班时间：${userInfo.workStart || '09:00'}，下班时间：${userInfo.workEnd || '18:00'}
-- 当天日程列表：${JSON.stringify(scheduleItems)}
-【日程类型规则】
-1.  日程的level值为"silent"的日程时间段：不安排任何健康提醒任务，绝对不要在这个时间段内出现任务
-2.  日程的level值为"light"的日程时间段：可以安排喝水任务，但是不要安排起身拉伸、远眺这类需要离开座位的活动类任务
-3.  日程的level值为"active"的日程时间段：可以正常安排所有类型的健康任务
-【任务生成规则】
-1.  要结合日程和上述日程类型规则来给上班的用户生成喝水任务、远眺任务、起身活动任务、颈椎放松任务
-2.  喝水任务是主线，均匀分布在全天工作时间里，总次数=全天总水量/200ml，全天总水量=用户体重*30ml
-3.  起身活动、远眺、颈椎放松这些任务不要安排在上午和下午的刚上班时间，要安排在上班一段时间真正需要休息时
-4.  不需要把每个起身活动、远眺、颈椎放松都拆成单独的任务，直接合并到相邻的喝水任务里，比如"喝一杯水，顺便远眺2分钟"，同一个任务可以同时包含喝水、远眺、拉伸等多个动作，不要单独弹出多个任务打扰用户
-5.  全天只需要搭配5-6个合并了其他任务的喝水任务，剩下的就是纯喝水任务，总任务数控制在10个左右，不要太碎
-6.  参考昨天用户采纳的AI建议：“${lastSuggestion}”，生成今天的任务时按照建议调整任务数量、时间安排和动作类型
-【输出要求】
-只返回标准JSON数组，每个任务字段为：{"time":"HH:MM","type":"water","title":"任务标题","desc":"合并后的完整任务描述","duration":"总时长分钟"}
-任务标题要求生动具体，根据时间段和动作起名字，比如"晨间补水+远眺放松""午后补水+颈椎放松""下午补水+起身拉伸"，禁止使用"喝水提醒""活动提醒"这种生硬的模板化标题，不要返回任何其他解释文字。`
-            }],
-            temperature: 0.7
-          },
-          success: (res) => resolve(res),
-          fail: (err) => reject(err)
-        })
+      // 通过云函数代理调用大模型
+      const aiRes = await wx.cloud.callFunction({
+        name: 'ai',
+        data: { action: 'generateTasks', scheduleItems, userInfo, lastSuggestion }
       })
-      const aiContent = aiRes.data.choices[0].message.content
-      const jsonMatch = aiContent.match(/\[[\s\S]*\]/)
-      let aiTasks = []
-      if (jsonMatch) {
-        aiTasks = JSON.parse(jsonMatch[0])
-      }
+      if (!aiRes.result.success) throw new Error(aiRes.result.message || 'AI生成失败')
+      const aiTasks = aiRes.result.data.tasks || []
       // 把AI生成的任务存到数据库
       if (aiTasks.length > 0) {
         await wx.cloud.callFunction({

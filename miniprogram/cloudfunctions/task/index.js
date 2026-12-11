@@ -1,13 +1,10 @@
 // 云函数：task
 // 健康任务管理：获取今日任务、完成、跳过、每日总结、手动增删改
 const cloud = require('wx-server-sdk')
-const https = require('https')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const _ = db.command
-// 火山方舟 API Key：请在云开发控制台 -> 云函数 -> task -> 配置 -> 环境变量 中设置 ARK_API_KEY
-const DOUBAO_API_KEY = process.env.ARK_API_KEY || ''
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
@@ -22,7 +19,7 @@ exports.main = async (event, context) => {
     case 'getTodayTasks':
       return await getTodayTasks(OPENID)
     case 'complete':
-      return await completeTask(OPENID, event.taskId)
+      return await completeTask(OPENID, event.taskId, event.waterAmount)
     case 'skip':
       return await skipTask(OPENID, event.taskId, event.reason)
     case 'postpone':
@@ -53,6 +50,8 @@ exports.main = async (event, context) => {
       return await saveDailySuggestion(OPENID, event.suggestion)
     case 'getLastSuggestion':
       return await getLastSuggestion(OPENID)
+    case 'pingOpenapi':
+      return await pingOpenapi()
     default:
       return { success: false, message: '未知操作' }
   }
@@ -136,7 +135,7 @@ async function getTodayTasks(openid) {
 }
 
 // 完成任务
-async function completeTask(openid, taskId) {
+async function completeTask(openid, taskId, waterAmount) {
   const today = getTodayString()
   const taskDoc = await db.collection('health_tasks').where({ openid, date: today }).get()
 
@@ -148,7 +147,13 @@ async function completeTask(openid, taskId) {
   const tasks = taskDoc.data[0].tasks.map((t, idx) => {
     // 任务id匹配：优先按_id/taskId，不匹配就按索引匹配
     if (t._id === taskId || t.taskId === taskId || String(idx) === String(taskId)) {
-      return { ...t, status: 'done', completedAt: new Date() }
+      const done = { ...t, status: 'done', completedAt: new Date() }
+      // 只有包含喝水动作的任务才记录水量，用户在前端选了多少就存多少
+      if (taskActionFlags(t).hasWater) {
+        const amount = Number(waterAmount)
+        done.waterAmount = amount > 0 ? amount : 200
+      }
+      return done
     }
     return t
   })
@@ -329,10 +334,10 @@ async function getDailySummary(openid) {
   const done = validTasks.filter(t => t.status === 'done').length
   const progressPercent = total > 0 ? Math.round(done / total * 100) : 0
 
-  // 按类型统计，兼容所有可能的任务type，避免漏统计
-  const waterTasks = validTasks.filter(t => ['water', 'drink'].includes(t.type))
-  const eyeTasks = validTasks.filter(t => ['eye', 'eyes', 'far', 'look', 'relax_eye'].includes(t.type))
-  const stretchTasks = validTasks.filter(t => ['stretch', 'neck', 'walk', 'move', 'exercise', 'stand'].includes(t.type))
+  // 按「任务实际包含哪些动作」统计：喝水+远眺的合并任务会同时计入两个维度
+  const waterTasks = validTasks.filter(t => taskActionFlags(t).hasWater)
+  const eyeTasks = validTasks.filter(t => taskActionFlags(t).hasEye)
+  const stretchTasks = validTasks.filter(t => taskActionFlags(t).hasStretch)
 
   return {
     success: true,
@@ -424,15 +429,15 @@ ${dndText}
 
   // 直接生成默认任务，由前端调用aiGenerate云函数做真正的AI生成
   let tasks = [
-    { time: '09:30', type: 'water', title: '上午第一杯水', desc: '新的一天，先接杯水', status: 'pending' },
-    { time: '10:00', type: 'water', title: '上午第二杯水', desc:'坐了1小时，接杯水活动下', status:'pending'},
-    { time: '10:45', type: 'eye', title: '远眺2分钟', desc: '看了1小时屏幕，看看窗外', status: 'pending' },
-    { time: '11:30', type: 'stretch', title: '起身活动', desc: '站起来拉伸一下', status: 'pending' },
-    { time: '14:00', type: 'water', title: '下午第一杯水', desc: '午休结束，喝杯水', status: 'pending' },
-    { time: '15:00', type: 'neck', title: '颈椎放松', desc: '转转头，活动下脖子', status: 'pending' },
-    { time: '16:00', type: 'eye', title: '再远眺一次', desc: '下午眼睛累了，看看远处', status: 'pending' },
-    { time: '16:30', type: 'water', title: '下午第二杯水', desc: '补充水分，提神', status: 'pending' },
-    { time: '17:30', type: 'water', title: '下班前最后一杯水', desc: '准备下班啦，喝口水', status: 'pending' }
+    { time: '09:30', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '上午第一杯水', desc: '新的一天，先接杯水', status: 'pending' },
+    { time: '10:00', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '上午第二杯水', desc:'坐了1小时，接杯水活动下', status:'pending'},
+    { time: '10:45', type: 'eye', hasWater: false, hasEye: true, hasStretch: false, title: '远眺2分钟', desc: '看了1小时屏幕，看看窗外', status: 'pending' },
+    { time: '11:30', type: 'stretch', hasWater: false, hasEye: false, hasStretch: true, title: '起身活动', desc: '站起来拉伸一下', status: 'pending' },
+    { time: '14:00', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '下午第一杯水', desc: '午休结束，喝杯水', status: 'pending' },
+    { time: '15:00', type: 'neck', hasWater: false, hasEye: false, hasStretch: true, title: '颈椎放松', desc: '转转头，活动下脖子', status: 'pending' },
+    { time: '16:00', type: 'eye', hasWater: false, hasEye: true, hasStretch: false, title: '再远眺一次', desc: '下午眼睛累了，看看远处', status: 'pending' },
+    { time: '16:30', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '下午第二杯水', desc: '补充水分，提神', status: 'pending' },
+    { time: '17:30', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '下班前最后一杯水', desc: '准备下班啦，喝口水', status: 'pending' }
   ]
   const errorMsg = ''
 
@@ -464,14 +469,14 @@ async function generateDefaultTasks(openid) {
     return { success: true, data: { tasks: existRes.data[0].tasks, isNew: false } }
   }
 
-  // 默认任务列表
+  // 默认任务列表（本地兜底，任务里同样带上动作标记，保证统计口径和 AI 生成的一致）
   const tasks = [
-    { _id: 't1', time: '09:30', type: 'water', title: '喝水', desc: '上午第一杯水', status: 'pending' },
-    { _id: 't2', time: '10:45', type: 'eye', title: '远眺', desc: '看看窗外远处2分钟', status: 'pending' },
-    { _id: 't3', time: '11:30', type: 'stretch', title: '活动', desc: '站起来接水+拉伸', status: 'pending' },
-    { _id: 't4', time: '14:30', type: 'water', title: '喝水', desc: '下午补充水分', status: 'pending' },
-    { _id: 't5', time: '15:30', type: 'neck', title: '颈椎放松', desc: '活动一下脖子', status: 'pending' },
-    { _id: 't6', time: '16:30', type: 'eye', title: '远眺', desc: '放松眼睛', status: 'pending' }
+    { _id: 't1', time: '09:30', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '喝水', desc: '上午第一杯水', status: 'pending' },
+    { _id: 't2', time: '10:45', type: 'eye', hasWater: false, hasEye: true, hasStretch: false, title: '远眺', desc: '看看窗外远处2分钟', status: 'pending' },
+    { _id: 't3', time: '11:30', type: 'stretch', hasWater: true, hasEye: false, hasStretch: true, title: '活动', desc: '站起来接水+拉伸', status: 'pending' },
+    { _id: 't4', time: '14:30', type: 'water', hasWater: true, hasEye: false, hasStretch: false, title: '喝水', desc: '下午补充水分', status: 'pending' },
+    { _id: 't5', time: '15:30', type: 'neck', hasWater: false, hasEye: false, hasStretch: true, title: '颈椎放松', desc: '活动一下脖子', status: 'pending' },
+    { _id: 't6', time: '16:30', type: 'eye', hasWater: false, hasEye: true, hasStretch: false, title: '远眺', desc: '放松眼睛', status: 'pending' }
   ]
 
   await db.collection('health_tasks').add({
@@ -490,19 +495,21 @@ async function generateDefaultTasks(openid) {
 async function addTask(openid, task) {
   const today = getTodayString()
   const taskDoc = await db.collection('health_tasks').where({ openid, date: today }).get()
+  // 手动添加的任务只有 type，没有动作标记，这里按类型补齐
+  const newTask = { ...task, ...taskActionFlags(task), _id: 't' + Date.now(), status: 'pending' }
 
   if (taskDoc.data.length === 0) {
     await db.collection('health_tasks').add({
       data: {
         openid,
         date: today,
-        tasks: [{ ...task, _id: 't' + Date.now(), status: 'pending' }],
+        tasks: [newTask],
         createdAt: new Date()
       }
     })
   } else {
     const tasks = taskDoc.data[0].tasks
-    tasks.push({ ...task, _id: 't' + Date.now(), status: 'pending' })
+    tasks.push(newTask)
     tasks.sort((a, b) => a.time.localeCompare(b.time))
     await db.collection('health_tasks').doc(taskDoc.data[0]._id).update({
       data: { tasks }
@@ -523,7 +530,11 @@ async function updateTask(openid, taskId, data) {
 
   const tasks = taskDoc.data[0].tasks.map(t => {
     if (t._id === taskId) {
-      return { ...t, ...data }
+      const merged = { ...t, ...data }
+      // 只有用户真的改了类型才重算动作标记；只改标题/时间时保留原有的合并动作
+      const typeChanged = !!data.type && data.type !== t.type
+      const flags = typeChanged ? taskActionFlags({ type: data.type }) : taskActionFlags(t)
+      return { ...merged, ...flags }
     }
     return t
   })
@@ -571,16 +582,29 @@ async function sendReminders() {
     const openid = userDoc.openid
     const tasks = userDoc.tasks || []
 
-    // 找1分钟内到点、待完成、没提醒过的任务
+    // 找2分钟内到点、待完成、没提醒过的任务
+    // 窗口给到2分钟是为了容忍触发器偶发的调度延迟，reminded 标记保证不会重复发
     const needRemind = tasks.find(t => {
       if (t.status !== 'pending' || t.reminded) return false
       const [tH, tM] = t.time.split(':').map(Number)
       const tMins = tH * 60 + tM
-      return Math.abs(tMins - currentMins) <= 1
+      return Math.abs(tMins - currentMins) <= 2
     })
     console.log('检查用户', openid, '是否有到点任务', needRemind ? needRemind.title : '无')
 
     if (needRemind) {
+      // 微信订阅消息是一次性授权，先看用户还剩几次额度
+      // 没额度就直接跳过，避免每分钟对同一用户重复发送失败（43101），白白消耗调用次数
+      const quotaRes = await db.collection('users')
+        .where({ openid })
+        .field({ subscribeCount: true })
+        .get()
+      const quota = (quotaRes.data[0] && quotaRes.data[0].subscribeCount) || 0
+      if (quota <= 0) {
+        console.log('跳过提醒，用户无订阅额度', openid, needRemind.title)
+        continue
+      }
+
       // 自动根据任务标题和描述判断实际类型，生成对应的通知文案
       const content = (needRemind.title + (needRemind.desc || '')).toLowerCase()
       let thingName = '💧 喝水提醒'
@@ -615,17 +639,18 @@ async function sendReminders() {
         })
         console.log('订阅消息发送成功', openid, sendRes)
 
-        // 标记当前这个任务已经提醒过，直接按找到的索引匹配
-        const updatedTasks = tasks.map((t, idx) => 
-          idx === tasks.findIndex(item => 
-            Math.abs((parseInt(item.time.split(':')[0])*60 + parseInt(item.time.split(':')[1])) - currentMins) <=1 
-            && item.status === 'pending' 
-            && !item.reminded
-          ) ? { ...t, reminded: true } : t
-        )
-        await db.collection('health_tasks').doc(userDoc._id).update({
-          data: { tasks: updatedTasks }
+        // 标记当前这个任务已经提醒过，先算出目标索引再整体重写，避免同一分钟重复发送
+        const targetIdx = tasks.findIndex(item => {
+          if (item.status !== 'pending' || item.reminded) return false
+          const [iH, iM] = item.time.split(':').map(Number)
+          return Math.abs(iH * 60 + iM - currentMins) <= 2
         })
+        if (targetIdx > -1) {
+          const updatedTasks = tasks.map((t, idx) => (idx === targetIdx ? { ...t, reminded: true } : t))
+          await db.collection('health_tasks').doc(userDoc._id).update({
+            data: { tasks: updatedTasks }
+          })
+        }
 
         // 发送成功，把用户剩余额度减1
         await db.collection('users').where({ openid }).update({
@@ -642,6 +667,50 @@ async function sendReminders() {
   }
 
   return { success: true, message: '提醒检查完成' }
+}
+
+// 诊断用：给一个不存在的 openid 发订阅消息，只看云调用链路是否通
+// 返回 43101（用户拒收/无效 openid）说明 token 正常，问题在模板或用户侧
+// 返回 -501001（invalid wx openapi access_token）说明环境的云调用链路没打通
+async function pingOpenapi() {
+  try {
+    await cloud.openapi.subscribeMessage.send({
+      touser: 'o0000000000000000000000',
+      templateId: 'reGWyLC4ret-XCkEXlcr0k0JRYvglJo7AxEstwA1zqI',
+      page: 'pages/home/home',
+      data: {
+        thing1: { value: '连通性测试' },
+        time8: { value: '00:00' },
+        thing3: { value: '测试' },
+        thing4: { value: 'DeskPulse' },
+        phrase7: { value: '测试' },
+        thing2: { value: '测试' },
+        number5: { value: 1 },
+        time1: { value: '00:00' }
+      }
+    })
+    return { success: true, message: '云调用可用' }
+  } catch (err) {
+    return {
+      success: false,
+      errCode: err.errCode || err.errcode || '',
+      errMsg: err.errMsg || err.message || String(err)
+    }
+  }
+}
+
+// 任务包含哪些动作：hasWater / hasEye / hasStretch
+// 老数据没有这三个字段，按 type 推导，保证新旧任务都能正常统计
+function taskActionFlags(task) {
+  if (!task) return { hasWater: false, hasEye: false, hasStretch: false }
+  const hasFlagField = task.hasWater !== undefined || task.hasEye !== undefined || task.hasStretch !== undefined
+  if (hasFlagField) {
+    return { hasWater: !!task.hasWater, hasEye: !!task.hasEye, hasStretch: !!task.hasStretch }
+  }
+  const type = String(task.type || 'water')
+  if (type === 'eye') return { hasWater: false, hasEye: true, hasStretch: false }
+  if (type === 'stretch' || type === 'neck') return { hasWater: false, hasEye: false, hasStretch: true }
+  return { hasWater: true, hasEye: false, hasStretch: false }
 }
 
 // 工具函数，强制按北京时间算日期，解决云函数UTC时区差8小时的问题
@@ -673,7 +742,9 @@ async function getHistoryData(openid) {
     if (!record.tasks) continue
     const dateStr = record.date
     const doneCount = record.tasks.filter(t => t.status === 'done').length
-    const water = record.tasks.filter(t => t.type === 'water' && t.status === 'done').length * 200
+    // 合并任务（喝水+远眺）也算一次完整喝水，按 200ml 全额计入
+    const water = record.tasks.filter(t => taskActionFlags(t).hasWater && t.status === 'done')
+      .reduce((sum, t) => sum + (Number(t.waterAmount) || 200), 0)
     if (doneCount > 0) {
       doneDays.push(dateStr)
       totalDone += doneCount
@@ -717,9 +788,10 @@ async function getWeeklySummary(openid) {
     const total = tasks.length
     const done = tasks.filter(t => t.status === 'done').length
     const progress = total > 0 ? Math.round(done / total * 100) : 0
-    const waterAmount = tasks.filter(t => t.type === 'water' && t.status === 'done').length * 200
-    const eyeDone = tasks.filter(t => t.type === 'eye' && t.status === 'done').length
-    const stretchDone = tasks.filter(t => t.type === 'stretch' && t.status === 'done').length
+    const waterAmount = tasks.filter(t => taskActionFlags(t).hasWater && t.status === 'done')
+      .reduce((sum, t) => sum + (Number(t.waterAmount) || 200), 0)
+    const eyeDone = tasks.filter(t => taskActionFlags(t).hasEye && t.status === 'done').length
+    const stretchDone = tasks.filter(t => taskActionFlags(t).hasStretch && t.status === 'done').length
     const neckDone = tasks.filter(t => t.type === 'neck' && t.status === 'done').length
     const uncompletedTasks = tasks.filter(t => t.status !== 'done').map(t => t.title)
     weeklyData.push({ date: dateStr, progress, waterAmount, eyeDone, stretchDone, neckDone, uncompletedTasks })
@@ -778,8 +850,10 @@ async function getUserInfo(openid) {
 // 保存AI生成的任务到数据库
 async function saveAIResult(openid, tasks) {
   const today = getTodayString()
+  // 落库前统一补齐动作标记：老版本AI返回的任务只有 type，也能被正确统计
+  const normalizedTasks = (tasks || []).map(t => ({ ...t, ...taskActionFlags(t) }))
   // 按时间排序
-  tasks.sort((a, b) => {
+  normalizedTasks.sort((a, b) => {
     const [aH, aM] = a.time.split(':').map(Number)
     const [bH, bM] = b.time.split(':').map(Number)
     return (aH * 60 + aM) - (bH * 60 + bM)
@@ -788,11 +862,11 @@ async function saveAIResult(openid, tasks) {
   const res = await db.collection('health_tasks').where({ openid, date: today }).get()
   if (res.data.length > 0) {
     await db.collection('health_tasks').doc(res.data[0]._id).update({
-      data: { tasks }
+      data: { tasks: normalizedTasks }
     })
   } else {
     await db.collection('health_tasks').add({
-      data: { openid, date: today, tasks }
+      data: { openid, date: today, tasks: normalizedTasks }
     })
   }
   return { success: true }

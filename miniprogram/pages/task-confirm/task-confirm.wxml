@@ -9,8 +9,8 @@
     <view class="task-title">{{taskInfo.title}}</view>
     <view class="task-desc">{{taskInfo.desc}}</view>
 
-    <!-- 喝水任务，显示水量选择 -->
-    <view wx:if="{{taskInfo.type === 'water'}}" style="margin:30rpx 0;">
+    <!-- 含喝水动作的任务（包括喝水+远眺这类合并任务），显示水量选择 -->
+    <view wx:if="{{taskInfo.hasWater}}" style="margin:30rpx 0;">
       <view style="font-size:26rpx;color:#666;margin-bottom:20rpx;text-align:center;">这次喝了多少水？</view>
       <view style="display:flex;gap:20rpx;justify-content:center;flex-wrap:wrap;">
         <view wx:for="{{waterOptions}}" wx:key="*this" 

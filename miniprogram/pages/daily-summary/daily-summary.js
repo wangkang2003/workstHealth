@@ -1,5 +1,4 @@
 // pages/daily-summary/daily-summary.js
-const { ARK_API_KEY } = require('../../config/ark')
 Page({
   data: {
     completedCount: 0,
@@ -13,6 +12,7 @@ Page({
     stretchDone: 0,
     stretchTotal: 0,
     doneTasks: [],
+    uncompletedTasks: [],
     suggestion: '',
     tomorrowSuggestion: '',
     generating: false,
@@ -44,13 +44,17 @@ Page({
         // 计算完成的任务列表
         const tasksRes = await wx.cloud.callFunction({ name: 'task', data: { action: 'getTodayTasks' } })
         let doneTasks = []
+        let uncompletedTasks = []
         let waterAmount = 0
         if (tasksRes.result && tasksRes.result.success) {
-          doneTasks = tasksRes.result.data.tasks.filter(t => t.status === 'done')
-          // 计算总喝水量
+          const allTasks = tasksRes.result.data.tasks || []
+          doneTasks = allTasks.filter(t => t.status === 'done')
+          // 传给 AI 的应该是没做完的任务，这里之前误传成了已完成的
+          uncompletedTasks = allTasks.filter(t => t.status !== 'done').map(t => t.title)
+          // 含喝水动作的任务都计入饮水量，合并任务按用户实际选的水量累计
           waterAmount = doneTasks
-            .filter(t => t.type === 'water')
-            .reduce((sum, t) => sum + (t.waterAmount || 200), 0)
+            .filter(t => (t.hasWater !== undefined ? t.hasWater : t.type === 'water'))
+            .reduce((sum, t) => sum + (Number(t.waterAmount) || 200), 0)
         }
 
         // 生成今日总结
@@ -91,6 +95,7 @@ Page({
           stretchDone: data.stretch.done,
           stretchTotal: data.stretch.total,
           doneTasks,
+          uncompletedTasks,
           suggestion,
           tomorrowSuggestion
         })
@@ -114,44 +119,27 @@ Page({
       const weeklyData = weeklyRes.result.data || []
 
       wx.showLoading({ title: 'AI生成建议中...', mask: true })
-      // 2. 调用豆包AI生成个性化建议
-      const aiRes = await new Promise((resolve, reject) => {
-        wx.request({
-          url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-          method: 'POST',
-          timeout: 60000,
-          header: {
-            'Authorization': 'Bearer ' + ARK_API_KEY,
-            'Content-Type': 'application/json'
+      // 2. 通过云函数代理调用大模型，Key 不下发到前端
+      const aiRes = await wx.cloud.callFunction({
+        name: 'ai',
+        data: {
+          action: 'dailySuggestion',
+          todayStats: {
+            progressPercent: this.data.progressPercent,
+            waterDone: this.data.waterDone,
+            waterTotal: this.data.waterTotal,
+            waterAmount: this.data.waterAmount,
+            eyeDone: this.data.eyeDone,
+            eyeTotal: this.data.eyeTotal,
+            stretchDone: this.data.stretchDone,
+            stretchTotal: this.data.stretchTotal,
+            uncompletedTasks: this.data.uncompletedTasks || []
           },
-          data: {
-            model: 'ep-20261015123723-c68v2',
-            thinking: { type: 'disabled' },
-            messages: [{
-              role: 'user',
-              content: `你是工位健康助手，现在要根据用户今天和最近7天的健康任务完成数据，给出明日的个性化调整建议：
-【今天的实时数据】
-- 今日任务完成率：${this.data.progressPercent}%
-- 今日喝水完成：${this.data.waterDone}/${this.data.waterTotal}，实际喝水量：${this.data.waterAmount}ml
-- 今日远眺完成：${this.data.eyeDone}/${this.data.eyeTotal}
-- 今日拉伸/颈椎完成：${this.data.stretchDone}/${this.data.stretchTotal}
-- 今天没完成的任务：${JSON.stringify(this.data.doneTasks.length > 0 ? this.data.doneTasks.map(t => t.title) : [])}
-
-【最近7天的完成趋势】
-${JSON.stringify(weeklyData)}
-
-要求：
-1.  先写一段自然语言的整体总结，比如"看了你这一周的完成情况，发现你下午的喝水任务总是容易忘"
-2.  然后分3点写具体的明日调整动作，要可执行：比如"明天总任务从11个减到9个、把下午3点的喝水提醒提前到2:30、颈椎任务换成抬头看天花板的简单动作"
-3.  语气像朋友一样自然，不要空泛的鸡汤，不要说大道理`
-            }],
-            temperature: 0.7
-          },
-          success: (res) => resolve(res),
-          fail: (err) => reject(err)
-        })
+          weeklyData
+        }
       })
-      const suggestion = aiRes.data.choices[0].message.content
+      if (!aiRes.result.success) throw new Error(aiRes.result.message || '生成建议失败')
+      const suggestion = aiRes.result.data.suggestion
       wx.hideLoading()
       // 把AI返回的建议显示在页面模块里，显示操作按钮
       this.setData({ aiSuggestion: suggestion, showActionButtons: true })

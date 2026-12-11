@@ -29,26 +29,25 @@ Page({
         // 兼容没有id的默认任务，按索引匹配
         const task = tasks.find(t => (t._id || t.taskId || t.index) === taskId) || tasks[taskId] || tasks[0]
         if (task) {
-          // 自动根据任务标题和描述识别真实类型
-          const content = (task.title + (task.desc || '')).toLowerCase()
-          let realType = 'water'
-          let icon = '💧'
-          let desc = '补充水分，保持活力'
-          if (content.includes('远眺') || content.includes('看窗外') || content.includes('眼睛')) {
-            realType = 'eye'
-            icon = '👀'
-            desc = '喝口水，顺便看看窗外远处，放松眼睛'
-          } else if (content.includes('颈椎') || content.includes('脖子') || content.includes('转头')) {
-            realType = 'neck'
-            icon = '🧘'
-            desc = '喝口水，慢慢转动脖子，放松颈椎'
-          } else if (content.includes('拉伸') || content.includes('起身') || content.includes('扭腰') || content.includes('扩胸')) {
-            realType = 'stretch'
-            icon = '🚶'
-            desc = '喝口水，站起来拉伸一下身体'
-          }
+          // 含喝水动作才让用户选水量；图标和首页保持一致：带了别的动作就显示那个动作
+          const hasWater = task.hasWater !== undefined ? !!task.hasWater : task.type === 'water'
+          const hasEye = task.hasEye !== undefined ? !!task.hasEye : task.type === 'eye'
+          const hasStretch = task.hasStretch !== undefined
+            ? !!task.hasStretch
+            : (task.type === 'stretch' || task.type === 'neck')
+          const iconMap = { water: '💧', eye: '👀', stretch: '🚶', neck: '🧘' }
+          let iconType = 'water'
+          if (hasEye) iconType = 'eye'
+          else if (hasStretch) iconType = task.type === 'neck' ? 'neck' : 'stretch'
           this.setData({
-            taskInfo: { ...task, realType, icon, desc },
+            taskInfo: {
+              ...task,
+              realType: iconType,
+              icon: iconMap[iconType] || '💧',
+              hasWater,
+              // 优先展示任务自己的描述，不再统一覆盖成模板文案
+              desc: task.desc || '补充水分，保持活力'
+            },
             loaded: true
           })
           return
@@ -67,19 +66,39 @@ Page({
   },
 
   // 完成任务
-  onComplete() {
+  async onComplete() {
     // 用户点击完成按钮的瞬间，立刻弹出订阅授权，攒一条发送额度
+    await this.requestSubscribe()
+    // 授权或拒绝都继续提交任务，不阻塞
+    this.doComplete()
+  },
+
+  // 一次性订阅：授权通过就立刻攒一条额度。
+  // 云端 sendReminders 会检查 subscribeCount，额度为 0 直接跳过发送，
+  // 所以这里不 +1 的话，用户在确认页授权再多次也收不到提醒。
+  requestSubscribe() {
     const tmplId = 'reGWyLC4ret-XCkEXlcr0k0JRYvglJo7AxEstwA1zqI'
-    wx.requestSubscribeMessage({
-      tmplIds: [tmplId],
-      success: (res) => {
-        // 授权成功之后再提交完成任务
-        this.doComplete()
-      },
-      fail: (err) => {
-        // 用户拒绝授权也直接完成任务，不阻塞
-        this.doComplete()
-      }
+    return new Promise((resolve) => {
+      wx.requestSubscribeMessage({
+        tmplIds: [tmplId],
+        success: async (res) => {
+          if (res[tmplId] === 'accept') {
+            try {
+              await wx.cloud.callFunction({
+                name: 'login',
+                data: { action: 'addSubscribeCount' }
+              })
+            } catch (err) {
+              console.error('攒订阅额度失败', err)
+            }
+          }
+          resolve()
+        },
+        fail: (err) => {
+          console.error('订阅授权失败', err)
+          resolve()
+        }
+      })
     })
   },
 
@@ -87,8 +106,11 @@ Page({
   async doComplete() {
     wx.showLoading({ title: '提交中...' })
     try {
-      // 喝水任务，传水量过去（所有合并的任务都带喝水动作，都传默认200ml水量）
-      const extraData = { waterAmount: this.data.selectedWater }
+      // 只有包含喝水动作的任务才把水量传给云端，纯远眺/纯拉伸的任务不记水量
+      const extraData = {}
+      if (this.data.taskInfo.hasWater) {
+        extraData.waterAmount = this.data.selectedWater
+      }
       
       await wx.cloud.callFunction({
         name: 'task',
@@ -97,8 +119,11 @@ Page({
       wx.hideLoading()
       // 任务完成轻震动反馈
       wx.vibrateShort({ type: 'light' })
-      // 完成提示
-      wx.showToast({ title: `喝了${this.data.selectedWater}ml，真棒！+10积分`, icon: 'success' })
+      // 完成提示按任务是否含喝水区分，纯远眺的任务不会说"喝了多少水"
+      const toastTitle = this.data.taskInfo.hasWater
+        ? `喝了${this.data.selectedWater}ml，真棒！+10积分`
+        : '完成啦，+10积分'
+      wx.showToast({ title: toastTitle, icon: 'success' })
       
       setTimeout(() => wx.navigateBack(), 1000)
     } catch (err) {
@@ -109,11 +134,8 @@ Page({
 
   // 延后5分钟
   async onPostpone() {
-    // 先请求订阅消息
-    const tmplId = 'reGWyLC4ret-XCkEXlcr0k0JRYvglJo7AxEstwA1zqI'
-    wx.requestSubscribeMessage({
-      tmplIds: [tmplId]
-    })
+    // 延后提醒同样需要一条订阅额度，先攒再提交
+    await this.requestSubscribe()
 
     try {
       await wx.cloud.callFunction({
@@ -137,11 +159,8 @@ Page({
   async onSkipReasonSelect(e) {
     const reason = e.currentTarget.dataset.reason
     
-    // 先请求订阅消息
-    const tmplId = 'reGWyLC4ret-XCkEXlcr0k0JRYvglJo7AxEstwA1zqI'
-    wx.requestSubscribeMessage({
-      tmplIds: [tmplId]
-    })
+    // 跳过也先攒一条额度，保证下次提醒还有配额可用
+    await this.requestSubscribe()
 
     wx.showLoading({ title: '提交中...' })
     try {
